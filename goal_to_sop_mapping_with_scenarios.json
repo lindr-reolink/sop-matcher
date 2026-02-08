@@ -1,0 +1,2473 @@
+{
+  "mapping_info": {
+    "total_goals": 59,
+    "total_mappings": 115,
+    "goals_with_scenarios": 94,
+    "total_scenarios": 174,
+    "description": "用户核心目标与AI SOP的一对多映射关系（包含场景信息）"
+  },
+  "goal_to_sops": {
+    "相机上下左右转头的角度变小": [
+      {
+        "sop_id": "7413465346293634556",
+        "sop_title": "PT Angle Becomes Smaller on Battery Cameras",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "PT状态",
+            "selected_value": "通过APP和客户端操作PT转动角度小",
+            "available_options": [
+              "通过APP和客户端操作PT正常",
+              "通过APP和客户端无法控制PT",
+              "通过APP和客户端操作PT转动角度小"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "音频有噪音": [
+      {
+        "sop_id": "7413151068877495961",
+        "sop_title": "Audio Noise on Battery Cameras",
+        "remark": "",
+        "scenarios": []
+      },
+      {
+        "sop_id": "7408062546441149102",
+        "sop_title": "Audio Noise on Wired Cameras",
+        "remark": "",
+        "scenarios": []
+      }
+    ],
+    "能接收通知但没有通知声音": [
+      {
+        "sop_id": "7413141302558072170",
+        "sop_title": "Push Received but No Push Sound on Reolink App",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "通知状态",
+            "selected_value": "手机收到Push通知但没有声音提示",
+            "available_options": [
+              "手机收到Push通知",
+              "手机没有收到Push通知(Push功能在手机上已经开启)",
+              "手机收到Push通知但没有声音提示"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "其他APP通知状态",
+            "selected_value": "可以收到通知并且有提示音",
+            "available_options": [
+              "可以收到通知并且有提示音",
+              "可以收到通知但没有提示音"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "Reolink产品物理损坏": [
+      {
+        "sop_id": "7413136058872765662",
+        "sop_title": "Physical Damage to Home Hub itself",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "产品损坏部位",
+            "selected_value": "机身物理损坏",
+            "available_options": [
+              "配件物理损坏，机身物理损坏,Type_C接口损坏"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7368549863954322452",
+        "sop_title": "Physical Damage to Camera itself",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "产品损坏部位",
+            "selected_value": "相机机身物理损坏",
+            "available_options": [
+              "相机配件物理损坏，相机机身物理损坏，Type-C接口损坏"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7308653169720955483",
+        "sop_title": "Damaged Accessories",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "产品损坏部位",
+            "selected_value": "相机配件物理损坏",
+            "available_options": [
+              "相机配件物理损坏，相机机身物理损坏，Type-C接口损坏"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "相机用蓝牙配网无法连上路由器WiFi": [
+      {
+        "sop_id": "7413132179833625676",
+        "sop_title": "WiFi Camera Failing to Complete Initial Setup via Bluetooth Pairing",
+        "remark": "",
+        "scenarios": []
+      }
+    ],
+    "PIR不能检测报警": [
+      {
+        "sop_id": "7413119686662953818",
+        "sop_title": "PIR Sensor doesn't Work on Battery Cameras",
+        "remark": "",
+        "scenarios": []
+      }
+    ],
+    "Reolink客户端无法启动进入配置界面": [
+      {
+        "sop_id": "7412036696088252603",
+        "sop_title": "JavaScript Error upon Reolink Client Installation",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "Reolink 客户端启动状态",
+            "selected_value": "无法启动，收到了JavaScript Error错误提示",
+            "available_options": [
+              "可以正常启动",
+              "无法启动，收到了JavaScript Error错误提示"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "SD卡或SIM卡的卡槽损坏": [
+      {
+        "sop_id": "7395015629830362645",
+        "sop_title": "SIM card or SD card slot problem",
+        "remark": "",
+        "scenarios": []
+      }
+    ],
+    "HDD不能格式化": [
+      {
+        "sop_id": "7395006627759265298",
+        "sop_title": "HDD cannot be Formatted on Home Hub Pro",
+        "remark": "未包含在TOP 100中",
+        "scenarios": []
+      },
+      {
+        "sop_id": "7389477435110070175",
+        "sop_title": "Original HDD cannot be Formatted on NVR",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "使用的HDD类型",
+            "selected_value": "原装的HDD",
+            "available_options": [
+              "原装的HDD",
+              "第三方的HDD"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "HDD安装状态",
+            "selected_value": "HDD数据和电源线连接正常",
+            "available_options": [
+              "HDD数据和电源线连接正常",
+              "HDD无法安装"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "错误提示信息（HDD）",
+            "selected_value": "not formatted\\存储空间没有释放",
+            "available_options": [
+              "not formatted\\存储空间没有释放",
+              "无错误提示且存储空间释放"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      },
+      {
+        "sop_id": "7389476102952982430",
+        "sop_title": "Third-party HDD cannot be Formatted on NVR",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "使用的HDD类型",
+            "selected_value": "第三方的HDD",
+            "available_options": [
+              "原装的HDD",
+              "第三方的HDD"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "HDD安装状态",
+            "selected_value": "HDD数据和电源线连接正常",
+            "available_options": [
+              "HDD数据和电源线连接正常",
+              "HDD无法安装"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "错误提示信息（HDD）",
+            "selected_value": "not formatted\\存储空间没有释放",
+            "available_options": [
+              "not formatted\\存储空间没有释放",
+              "无错误提示且存储空间释放"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      }
+    ],
+    "侦测触发报警无对应目标": [
+      {
+        "sop_id": "7394647638336869774",
+        "sop_title": "Motion Detection False Alerts on DC WiFi Cameras",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "侦测类型",
+            "selected_value": "Motion Detection",
+            "available_options": [
+              "Smart Detection（人/车/宠物/包裹）",
+              "Motion Detection"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "相机侦测状态",
+            "selected_value": "可以侦测到物体",
+            "available_options": [
+              "无法侦测到物体",
+              "可以侦测到物体"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "报警状态",
+            "selected_value": "触发报警（有push/录像/Email通知等）报警视频和图片中无对应目标",
+            "available_options": [
+              "触发报警（有push/录像/Email通知等）报警视频和图片中有对应目标",
+              "触发报警（有push/录像/Email通知等）报警视频和图片中无对应目标",
+              "触发报警（有push/录像/Email通知等）报警视频和图片中缺失部分目标"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      },
+      {
+        "sop_id": "7391749085293714152",
+        "sop_title": "Motion Detection False Alerts on PoE Cameras",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "侦测类型",
+            "selected_value": "Motion Detection",
+            "available_options": [
+              "Smart Detection（人/车/宠物/包裹）",
+              "Motion Detection"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "相机侦测状态",
+            "selected_value": "可以侦测到物体",
+            "available_options": [
+              "无法侦测到物体",
+              "可以侦测到物体"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "报警状态",
+            "selected_value": "触发报警（有push/录像/Email通知等）报警视频和图片中无对应目标",
+            "available_options": [
+              "触发报警（有push/录像/Email通知等）报警视频和图片中有对应目标",
+              "触发报警（有push/录像/Email通知等）报警视频和图片中无对应目标",
+              "触发报警（有push/录像/Email通知等）报警视频和图片中缺失部分目标"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      }
+    ],
+    "相机/NVR/Home Hub不能被连接": [
+      {
+        "sop_id": "7394642561408701837",
+        "sop_title": "DC WiFi Camera Being Accessible in LAN and Inaccessible in WAN",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "局域网访问状态",
+            "selected_value": "局域网访问正常",
+            "available_options": [
+              "局域网访问正常，局域网访问异常"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "Internet访问状态",
+            "selected_value": "相机无法从Internet访问",
+            "available_options": [
+              "Internet访问正常，相机无法从Internet访问，相机间歇性从Internet访问"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7394298921167623425",
+        "sop_title": "Battery WiFi Camera Being Accessible in LAN and Inaccessible in WAN",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "局域网访问状态",
+            "selected_value": "局域网访问正常",
+            "available_options": [
+              "局域网访问正常，局域网访问异常"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "Internet访问状态",
+            "selected_value": "相机无法从Internet访问",
+            "available_options": [
+              "Internet访问正常，相机无法从Internet访问，相机间歇性从Internet访问"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7389833221355083826",
+        "sop_title": "NVR Unable to Connect to the Internet while the LAN Port Light is Off",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "NVR的LAN口灯状态",
+            "selected_value": "不亮",
+            "available_options": [
+              "亮，不亮"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "手机/电脑连接状态",
+            "selected_value": "同一个网络的WiFI",
+            "available_options": [
+              "同一个网络的WiFI，其他网络的WiFi，移动网络"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7385890125927944718",
+        "sop_title": "Home Hub not Connected to Network",
+        "remark": "",
+        "scenarios": []
+      },
+      {
+        "sop_id": "7308053875703943471",
+        "sop_title": "Home Hub Being Accessible in LAN and Inaccessible in WAN",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "局域网访问状态",
+            "selected_value": "局域网访问正常",
+            "available_options": [
+              "局域网访问正常，局域网访问异常"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "Internet访问状态",
+            "selected_value": "设备无法从Internet访问",
+            "available_options": [
+              "Internet访问正常，设备无法从Internet访问，设备间歇性从Internet访问"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7307689618726457500",
+        "sop_title": "Persistent Behaviour of NVR Not Connecting to the WAN",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "局域网访问状态",
+            "selected_value": "局域网访问正常",
+            "available_options": [
+              "局域网访问正常，局域网访问异常"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "Internet访问状态",
+            "selected_value": "设备无法从Internet访问",
+            "available_options": [
+              "Internet访问正常，设备无法从Internet访问，设备间歇性从Internet访问"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7307682659075890066",
+        "sop_title": "PoE Camera Being Accessible in LAN but Inaccessible in WAN",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "局域网访问状态",
+            "selected_value": "局域网访问正常",
+            "available_options": [
+              "局域网访问正常，局域网访问异常"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "Internet访问状态",
+            "selected_value": "设备无法从Internet访问",
+            "available_options": [
+              "Internet访问正常，设备无法从Internet访问，设备间歇性从Internet访问"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7307661025346591569",
+        "sop_title": "NVR Unable to Connect to the Internet while the LAN Port Light is On",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "NVR的LAN口灯状态",
+            "selected_value": "亮",
+            "available_options": [
+              "亮，不亮"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "NVR被管理状态",
+            "selected_value": "只能通过Monitor管理",
+            "available_options": [
+              "只能通过Monitor管理",
+              "可以通过APP/Client管理"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "4G机不能正常联网": [
+      {
+        "sop_id": "7394533378780829068",
+        "sop_title": "Intermittent Network Connection Difficulties in Battery 4G Cameras with Reolink Sim",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "SIM卡类型",
+            "selected_value": "Reolink SIM卡",
+            "available_options": [
+              "Reolink SIM卡，非reolink SIM卡，Reolink SIM卡和非Reolink SIM卡"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "错误提示信息（4G）",
+            "selected_value": "无语音播报",
+            "available_options": [
+              "语音播报Sorry, this number can't be added. It’s either not a Reolink SIM card or already linked to another account",
+              "语音播报Data call failed. Please confirm your cellular data plan is available or import the APN settings\"",
+              "语音播报Not registered on network. Please activate your SIM card and check the signal strength",
+              "无语音播报"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "Internet访问状态",
+            "selected_value": "相机间歇性从Internet访问",
+            "available_options": [
+              "Internet访问正常，相机无法从Internet访问，相机间歇性从Internet访问"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      },
+      {
+        "sop_id": "7383356992850501344",
+        "sop_title": "Battery 4G Camera Keeps Broadcasting \"Camera is starting up. Please wait.\"",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "SIM卡类型",
+            "selected_value": "Reolink SIM卡和非Reolink SIM卡",
+            "available_options": [
+              "Reolink SIM卡，非reolink SIM卡，Reolink SIM卡和非Reolink SIM卡"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "错误提示信息（4G）",
+            "selected_value": "语音播报Camera is starting up. Please wait",
+            "available_options": [
+              "语音播报Sorry, this number can't be added. It’s either not a Reolink SIM card or already linked to another account",
+              "语音播报Data call failed. Please confirm your cellular data plan is available or import the APN settings\"",
+              "语音播报Not registered on network. Please activate your SIM card and check the signal strength",
+              "语音播报Network connection failed",
+              "语音播报Camera is starting up. Please wait",
+              "无语音播报"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7378341893123348369",
+        "sop_title": "Battery 4G Camera Broadcasts \"Not Registered on Network\"",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "SIM卡类型",
+            "selected_value": "Reolink SIM卡和非Reolink SIM卡",
+            "available_options": [
+              "Reolink SIM卡，非reolink SIM卡，Reolink SIM卡和非Reolink SIM卡"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "错误提示信息（4G）",
+            "selected_value": "语音播报Not registered on network. Please activate your SIM card and check the signal strength",
+            "available_options": [
+              "语音播报Sorry, this number can't be added. It’s either not a Reolink SIM card or already linked to another account",
+              "语音播报Data call failed. Please confirm your cellular data plan is available or import the APN settings\"",
+              "语音播报Not registered on network. Please activate your SIM card and check the signal strength",
+              "无语音播报"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7359126736052689627",
+        "sop_title": "Battery 4G Cameras Broadcast “Network Connection Succeeded” but Cannot be Accessed",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "相机播报的语音提示",
+            "selected_value": "Network Connection Succeeded",
+            "available_options": [
+              "SIM Card Cannot be Recognized，Data call failed，Not registered on the network，Network Connection Failed，Network Connection Succeeded"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7308654460442514014",
+        "sop_title": "Intermittent Network Connection Difficulties in Battery 4G Cameras with Non Reolink Sim",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "SIM卡类型",
+            "selected_value": "非reolink SIM卡",
+            "available_options": [
+              "Reolink SIM卡，非reolink SIM卡，Reolink SIM卡和非Reolink SIM卡"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "错误提示信息（4G）",
+            "selected_value": "无语音播报",
+            "available_options": [
+              "语音播报Sorry, this number can't be added. It’s either not a Reolink SIM card or already linked to another account",
+              "语音播报Data call failed. Please confirm your cellular data plan is available or import the APN settings\"",
+              "语音播报Not registered on network. Please activate your SIM card and check the signal strength",
+              "无语音播报"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "Internet访问状态",
+            "selected_value": "相机间歇性从Internet访问",
+            "available_options": [
+              "Internet访问正常，相机无法从Internet访问，相机间歇性从Internet访问"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      },
+      {
+        "sop_id": "7308648236800021078",
+        "sop_title": "Battery 4G Camera Broadcasting SIM Card Not Recognised During Initial Setup",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "错误提示信息（SIM卡）",
+            "selected_value": "播报语音提示SIM card not recognized",
+            "available_options": [
+              "播报语音提示SIM card not recognized",
+              "无播报语音提示识别成功"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7307676988783729542",
+        "sop_title": "Reolink Go Broadcasting Network Connection Failed and Being Inaccessible During Initial Setup",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "相机型号是否Reolink Go",
+            "selected_value": "是",
+            "available_options": [
+              "是",
+              "否"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "SIM卡类型",
+            "selected_value": "Reolink SIM卡和非Reolink SIM卡",
+            "available_options": [
+              "Reolink SIM卡",
+              "非reolink SIM卡",
+              "Reolink SIM卡和非Reolink SIM卡"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "相机播报的语音提示",
+            "selected_value": "Network Connection Failed",
+            "available_options": [
+              "SIM Card Cannot be Recognized",
+              "Data call failed",
+              "Not registered on the network",
+              "Network Connection Failed",
+              "Network Connection Succeeded"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      },
+      {
+        "sop_id": "7304781689417371656",
+        "sop_title": "Battery 4G Camera Broadcasting Network Connection Failed and Being Inaccessible",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "相机播报的语音提示",
+            "selected_value": "Network Connection Failed",
+            "available_options": [
+              "SIM Card Cannot be Recognized，Data call failed，Not registered on the network，Network Connection Failed，Network Connection Succeeded"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "不能回放录像": [
+      {
+        "sop_id": "7394295311402800384",
+        "sop_title": "Recordings loaded successfully but failed to play via the monitor connected to the NVR",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "回放终端",
+            "selected_value": "NVR显示器",
+            "available_options": [
+              "NVR显示器",
+              "Reolink 软件"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "回放页面录像加载状态",
+            "selected_value": "可以加载出录像列表",
+            "available_options": [
+              "可以加载出录像列表",
+              "不能加载出录像列表"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7394178155667264610",
+        "sop_title": "NVR Recordings loaded successfully but failed to play via the Reolink app or client",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "回放终端",
+            "selected_value": "Reolink 软件",
+            "available_options": [
+              "NVR显示器",
+              "Reolink 软件"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "回放页面录像加载状态",
+            "selected_value": "可以加载出录像列表",
+            "available_options": [
+              "可以加载出录像列表",
+              "不能加载出录像列表"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7394170272309318749",
+        "sop_title": "Playback Video cannot be Loaded on NVR",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "回放页面录像加载状态",
+            "selected_value": "不能加载出录像列表",
+            "available_options": [
+              "可以加载出录像列表，不能加载出录像列表"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "软件端",
+            "selected_value": "APP和客户端都遇到问题",
+            "available_options": [
+              "只有APP遇到问题",
+              "只有客户端遇到问题",
+              "APP和客户端都遇到问题"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "智能家居绑定失败": [
+      {
+        "sop_id": "7391731696044874467",
+        "sop_title": "Camera does not appear in the Reolink App Smart Home page",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "相机是否出现在Reolink App中的Smart Intergration页面",
+            "selected_value": "否",
+            "available_options": [
+              "是",
+              "否"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7390190021292071109",
+        "sop_title": "Unable to Enable Reolink Device on the Reolink App Smart Home Page",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "相机是否出现在Reolink App中的Smart Intergration页面",
+            "selected_value": "是",
+            "available_options": [
+              "是",
+              "否"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "按下Enable按钮显示的信息",
+            "selected_value": "Operation failed",
+            "available_options": [
+              "Opreration succeeded",
+              "Operation failed"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "Internet访问状态",
+            "selected_value": "Internet访问正常",
+            "available_options": [
+              "Internet访问正常",
+              "相机无法从Internet访问",
+              "相机间歇性从Internet访问"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      }
+    ],
+    "相机预览画面日期时间错误": [
+      {
+        "sop_id": "7391650972113574621",
+        "sop_title": "Incorrect Time or Date on Screen",
+        "remark": "",
+        "scenarios": []
+      }
+    ],
+    "Doorbell添加到Alexa App上以后没有Announcements设置": [
+      {
+        "sop_id": "7391645929490619098",
+        "sop_title": "No Announcements Settings for Video Doorbell in Amazon Alexa App",
+        "remark": "未包含在TOP 100中",
+        "scenarios": []
+      }
+    ],
+    "预览回放时不能听到声音": [
+      {
+        "sop_id": "7390552838696343886",
+        "sop_title": "No sound in preview & playback",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "音频状态",
+            "selected_value": "预览和回放时无音频",
+            "available_options": [
+              "预览和回放时无音频",
+              "预览和回放时有音频"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "Alexa App/Google App无法检测到相机": [
+      {
+        "sop_id": "7390193408196745414",
+        "sop_title": "Reolink Camera not Detected on Google Home or Alexa App",
+        "remark": "",
+        "scenarios": []
+      }
+    ],
+    "在智能家居设备中无法预览相机": [
+      {
+        "sop_id": "7389948496805107775",
+        "sop_title": "Unable to View Camera on Google Home or Alexa Screen Devices",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "相机在Reolink App的Smart Intergration中的启用状态",
+            "selected_value": "Enabled",
+            "available_options": [
+              "Enabled",
+              "Disabled"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "Internet访问状态",
+            "selected_value": "Internet访问正常",
+            "available_options": [
+              "Internet访问正常",
+              "相机无法从Internet访问",
+              "相机间歇性从Internet访问"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "门铃无法向智能家居设备发送通知": [
+      {
+        "sop_id": "7389942830573033531",
+        "sop_title": "Not Receiving Push Notification from Video Doorbell on Google Home or Alexa App",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "Reolink App是否有对应的报警通知/录像",
+            "selected_value": "是",
+            "available_options": [
+              "是",
+              "否"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "Internet访问状态",
+            "selected_value": "Internet访问正常",
+            "available_options": [
+              "Internet访问正常",
+              "相机无法从Internet访问",
+              "相机间歇性从Internet访问"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "相机在Reolink App的Smart Intergration中的启用状态",
+            "selected_value": "Enabled",
+            "available_options": [
+              "Enabled",
+              "Disabled"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      }
+    ],
+    "在智能家居APP中无法预览相机": [
+      {
+        "sop_id": "7389937369677305913",
+        "sop_title": "Unable to View Camera on Google Home or Alexa App",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "Internet访问状态",
+            "selected_value": "Internet访问正常",
+            "available_options": [
+              "Internet访问正常",
+              "相机无法从Internet访问",
+              "相机间歇性从Internet访问"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "相机在Reolink App的Smart Intergration中的启用状态",
+            "selected_value": "Enabled",
+            "available_options": [
+              "Enabled",
+              "Disabled"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "设备不能录像到SD卡": [
+      {
+        "sop_id": "7389828424019220527",
+        "sop_title": "Recording Difficulties with SD Card on Reolink Cameras",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "SD卡状态",
+            "selected_value": "安装并被识别",
+            "available_options": [
+              "安装并被识别",
+              "没有安装",
+              "无法被识别"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "回放录像状态",
+            "selected_value": "回放时无录像\\录像缺失",
+            "available_options": [
+              "回放时无录像\\录像缺失，回放时录像完整"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7384030367377789213",
+        "sop_title": "SD Card not Recording on Home Hub",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "SD卡状态",
+            "selected_value": "安装并被识别",
+            "available_options": [
+              "安装并被识别",
+              "没有安装",
+              "无法被识别"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "回放录像状态",
+            "selected_value": "回放时无录像\\录像缺失",
+            "available_options": [
+              "回放时无录像\\录像缺失",
+              "回放时录像完整"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "设备不能检测到SD卡": [
+      {
+        "sop_id": "7389824983838496813",
+        "sop_title": "SD Card not Recognised on Reolink Cameras",
+        "remark": "",
+        "scenarios": []
+      },
+      {
+        "sop_id": "7383763670129447062",
+        "sop_title": "SD Card cannot be Recognised on Home Hub",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "SD卡状态",
+            "selected_value": "安装并被识别",
+            "available_options": [
+              "安装并被识别",
+              "没有安装",
+              "无法被识别"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "Storage页面状态",
+            "selected_value": "无法显示存储容量",
+            "available_options": [
+              "可以显示存储容量",
+              "无法显示存储容量"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "HDD显示容量不正确": [
+      {
+        "sop_id": "7389474382185240477",
+        "sop_title": "Original HDD Shows 0GB on NVR",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "使用的HDD类型",
+            "selected_value": "原装的HDD",
+            "available_options": [
+              "原装的HDD",
+              "第三方的HDD"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "HDD安装状态",
+            "selected_value": "HDD数据和电源线连接正常",
+            "available_options": [
+              "HDD数据和电源线连接正常",
+              "HDD无法安装"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "Storage页面状态",
+            "selected_value": "存储容量显示为0GB",
+            "available_options": [
+              "正常显示存储容量",
+              "存储容量显示为0GB"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      },
+      {
+        "sop_id": "7389472806217455516",
+        "sop_title": "Third-party HDD shows 0GB on NVR",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "使用的HDD类型",
+            "selected_value": "第三方的HDD",
+            "available_options": [
+              "原装的HDD",
+              "第三方的HDD"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "HDD安装状态",
+            "selected_value": "HDD数据和电源线连接正常",
+            "available_options": [
+              "HDD数据和电源线连接正常",
+              "HDD无法安装"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "Storage页面状态",
+            "selected_value": "存储容量显示为0GB",
+            "available_options": [
+              "正常显示存储容量",
+              "存储容量显示为0GB"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      }
+    ],
+    "无法检测到HDD": [
+      {
+        "sop_id": "7389469519070107546",
+        "sop_title": "Original HDD not Recognised on NVR",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "HDD安装状态",
+            "selected_value": "HDD数据和电源线连接正常",
+            "available_options": [
+              "HDD数据和电源线连接正常",
+              "HDD无法安装"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "Storage页面状态",
+            "selected_value": "无法显示存储容量",
+            "available_options": [
+              "可以显示存储容量",
+              "无法显示存储容量"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7389467276518365080",
+        "sop_title": "Third-party HDD not Recognised on NVR",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "使用的HDD类型",
+            "selected_value": "第三方的HDD",
+            "available_options": [
+              "原装的HDD",
+              "第三方的HDD"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "HDD安装状态",
+            "selected_value": "HDD数据和电源线连接正常",
+            "available_options": [
+              "HDD数据和电源线连接正常",
+              "HDD无法安装"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "Storage页面状态",
+            "selected_value": "提示“No HDD Detected”",
+            "available_options": [
+              "可以显示存储容量",
+              "提示“No HDD Detected”"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      },
+      {
+        "sop_id": "7387040128742462403",
+        "sop_title": "Third-party HDD not Recognised on Home Hub",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "使用的HDD类型",
+            "selected_value": "第三方的HDD",
+            "available_options": [
+              "原装的HDD",
+              "第三方的HDD"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "HDD安装状态",
+            "selected_value": "HDD数据和电源线连接正常",
+            "available_options": [
+              "HDD数据和电源线连接正常",
+              "HDD无法安装"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "Storage页面状态",
+            "selected_value": "提示“No HDD Detected”",
+            "available_options": [
+              "可以显示存储容量",
+              "提示“No HDD Detected”"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      },
+      {
+        "sop_id": "7386618926483903281",
+        "sop_title": "Original HDD not Recognised on Home Hub",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "HDD安装状态",
+            "selected_value": "HDD数据和电源线连接正常",
+            "available_options": [
+              "HDD数据和电源线连接正常",
+              "HDD无法安装"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "Storage页面状态",
+            "selected_value": "无法显示存储容量",
+            "available_options": [
+              "可以显示存储容量",
+              "无法显示存储容量"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "无法保存录像到HDD": [
+      {
+        "sop_id": "7389465162731755415",
+        "sop_title": "Third-party HDD not Recording on NVR",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "使用的HDD类型",
+            "selected_value": "第三方的HDD",
+            "available_options": [
+              "原装的HDD",
+              "第三方的HDD"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "HDD安装状态",
+            "selected_value": "HDD数据和电源线连接正常",
+            "available_options": [
+              "HDD数据和电源线连接正常",
+              "HDD无法安装"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "回放录像状态",
+            "selected_value": "回放时无录像\\录像缺失",
+            "available_options": [
+              "回放时无录像\\录像缺失",
+              "回放时录像完整"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      },
+      {
+        "sop_id": "7386615316526142256",
+        "sop_title": "Third-party HDD not Recording on Home Hub",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "使用的HDD类型",
+            "selected_value": "第三方的HDD",
+            "available_options": [
+              "原装的HDD",
+              "第三方的HDD"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "HDD安装状态",
+            "selected_value": "HDD数据和电源线连接正常",
+            "available_options": [
+              "HDD数据和电源线连接正常",
+              "HDD无法安装"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "回放录像状态",
+            "selected_value": "回放时无录像\\录像缺失",
+            "available_options": [
+              "回放时无录像\\录像缺失",
+              "回放时录像完整"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      },
+      {
+        "sop_id": "7356947870328561240",
+        "sop_title": "Original HDD not Recording on Home Hub",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "使用的HDD类型",
+            "selected_value": "原装的HDD",
+            "available_options": [
+              "原装的HDD，第三方的HDD"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7307197638770694177",
+        "sop_title": "Original HDD Not Recording on NVR",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "使用的HDD类型",
+            "selected_value": "原装的HDD",
+            "available_options": [
+              "原装的HDD，第三方的HDD"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "相机镜头有水气和雾气": [
+      {
+        "sop_id": "7389109100623173381",
+        "sop_title": "Water or Fog in Battery WiFi Camera",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "镜头内部状态",
+            "selected_value": "有水气\\雾气",
+            "available_options": [
+              "有水气\\雾气，清晰无雾气"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7389106452092163844",
+        "sop_title": "Water or Fog in Battery 4G Camera",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "镜头内部状态",
+            "selected_value": "有水气\\雾气",
+            "available_options": [
+              "有水气\\雾气，清晰无雾气"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7389103706907612930",
+        "sop_title": "Water or Fog in DC WiFi Camera",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "镜头内部状态",
+            "selected_value": "有水气\\雾气",
+            "available_options": [
+              "有水气\\雾气，清晰无雾气"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7389102089323943681",
+        "sop_title": "Water or Fog in DC 4G Camera",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "镜头内部状态",
+            "selected_value": "有水气\\雾气",
+            "available_options": [
+              "有水气\\雾气，清晰无雾气"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7307214169500031060",
+        "sop_title": "Water or Fog in PoE Camera",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "镜头内部状态",
+            "selected_value": "有水气\\雾气",
+            "available_options": [
+              "有水气\\雾气，清晰无雾气"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "无线连接不稳定掉线": [
+      {
+        "sop_id": "7386210036986417831",
+        "sop_title": "Camera has poor connection on Home Hub",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "连接对象",
+            "selected_value": "相机和Hub\\NVR连接",
+            "available_options": [
+              "相机和Hub\\NVR连接",
+              "相机和路由器连接",
+              "Hub和路由器连接"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "访问状态",
+            "selected_value": "相机多次无法被访问",
+            "available_options": [
+              "相机多次无法被访问",
+              "相机一直正常被访问"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "单机使用状态",
+            "selected_value": "单机使用没有问题",
+            "available_options": [
+              "单机使用没有问题",
+              "单机使用有相同问题"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      },
+      {
+        "sop_id": "7377593728803804775",
+        "sop_title": "DC WiFi Cemeras Experiencing Network Connectivity Difficulties",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "连接对象",
+            "selected_value": "相机和路由器连接",
+            "available_options": [
+              "相机和Hub\\NVR连接",
+              "相机和路由器连接",
+              "Hub和路由器连接"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "访问状态",
+            "selected_value": "相机多次无法被访问",
+            "available_options": [
+              "相机多次无法被访问",
+              "相机一直正常被访问"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "交替测试结果",
+            "selected_value": "更换手机也有相同问题",
+            "available_options": [
+              "更换手机也有相同问题",
+              "更换手机问题解决"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      },
+      {
+        "sop_id": "7369633945844979161",
+        "sop_title": "Battery WiFi Cameras Experiencing Intermittent connectivity Difficulties",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "连接对象",
+            "selected_value": "相机和路由器连接",
+            "available_options": [
+              "相机和Hub\\NVR连接",
+              "相机和路由器连接",
+              "Hub和路由器连接"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "访问状态",
+            "selected_value": "相机多次无法被访问",
+            "available_options": [
+              "相机多次无法被访问",
+              "相机一直正常被访问"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "单机使用状态",
+            "selected_value": "单机使用有相同问题",
+            "available_options": [
+              "单机使用没有问题",
+              "单机使用有相同问题"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      }
+    ],
+    "Home Hub Siren不工作": [
+      {
+        "sop_id": "7386205010951934626",
+        "sop_title": "Home Hub Siren not Working",
+        "remark": "未包含在TOP 100中",
+        "scenarios": []
+      }
+    ],
+    "门铃添加到Home Hub以后快捷回复不工作": [
+      {
+        "sop_id": "7385892923834896911",
+        "sop_title": "Quick Reply Feature not Working when Video Doorbell Battery Added to Home Hub",
+        "remark": "未包含在TOP 100中",
+        "scenarios": []
+      }
+    ],
+    "风扇有噪音": [
+      {
+        "sop_id": "7384386936242180593",
+        "sop_title": "Fan Noises on NVR or Home Hub",
+        "remark": "未包含在TOP 100中",
+        "scenarios": []
+      }
+    ],
+    "不能开机": [
+      {
+        "sop_id": "7384042358683210021",
+        "sop_title": "DC 4G Camera not Powering on",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "按下开机按钮之后相机状态",
+            "selected_value": "无声音或语音播报",
+            "available_options": [
+              "有无声音或语音播报",
+              "无声音或语音播报"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "按下Reset按钮之后相机状态",
+            "selected_value": "无声音或语音播报",
+            "available_options": [
+              "有无声音或语音播报",
+              "无声音或语音播报"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7383751309494587541",
+        "sop_title": "Home Hub not Powering on",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "接入电源后，Home Hub的指示灯状态",
+            "selected_value": "不亮",
+            "available_options": [
+              "亮",
+              "不亮"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7308298410912649661",
+        "sop_title": "DC WiFi Camera not Powering on",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "按下开机按钮之后相机状态",
+            "selected_value": "无声音或语音播报",
+            "available_options": [
+              "有无声音或语音播报",
+              "无声音或语音播报"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "按下Reset按钮之后相机状态",
+            "selected_value": "无声音或语音播报",
+            "available_options": [
+              "有无声音或语音播报",
+              "无声音或语音播报"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7307324022650312961",
+        "sop_title": "NVR not Powering on",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "NVR的电源灯状态",
+            "selected_value": "不亮",
+            "available_options": [
+              "亮，不亮"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "适配器连接状态",
+            "selected_value": "连接稳固",
+            "available_options": [
+              "连接稳固",
+              "连接松垮，重新接入"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7307316435976460516",
+        "sop_title": "Battery 4G Camera Not Powering On",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "按下开机按钮之后相机状态",
+            "selected_value": "无声音或语音播报",
+            "available_options": [
+              "有无声音或语音播报",
+              "无声音或语音播报"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "按下Reset按钮之后相机状态",
+            "selected_value": "无声音或语音播报",
+            "available_options": [
+              "有无声音或语音播报",
+              "无声音或语音播报"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7304795638439350286",
+        "sop_title": "Battery WiFi Camera Not Powering On",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "按下开机按钮之后相机状态",
+            "selected_value": "无声音或语音播报",
+            "available_options": [
+              "有无声音或语音播报",
+              "无声音或语音播报"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "按下Reset按钮之后相机状态",
+            "selected_value": "无声音或语音播报",
+            "available_options": [
+              "有无声音或语音播报",
+              "无声音或语音播报"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7304765253491888130",
+        "sop_title": "PoE Camera Not Powering on",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "按下开机按钮之后相机状态",
+            "selected_value": "无声音或语音播报",
+            "available_options": [
+              "有无声音或语音播报",
+              "无声音或语音播报"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "按下Reset按钮之后相机状态",
+            "selected_value": "无声音或语音播报",
+            "available_options": [
+              "有无声音或语音播报",
+              "无声音或语音播报"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "相机预览延迟或卡顿": [
+      {
+        "sop_id": "7383050633173016154",
+        "sop_title": "Preview Delay or Freezing in Battery WiFi cameras",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "手机/电脑连接的网络类型",
+            "selected_value": "任意网络类型",
+            "available_options": [
+              "同一个网络的WiFI",
+              "其他网络的WiFi或移动网网络",
+              "任意网络类型"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "预览画面OSD状态",
+            "selected_value": "比实际时间慢",
+            "available_options": [
+              "和实际时间一致",
+              "比实际时间慢"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7383046384942849625",
+        "sop_title": "Preview Delay or Freezing in DC WiFi cameras",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "手机/电脑连接的网络类型",
+            "selected_value": "任意网络类型",
+            "available_options": [
+              "同一个网络的WiFI",
+              "其他网络的WiFi或移动网网络",
+              "任意网络类型"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "预览画面OSD状态",
+            "selected_value": "比实际时间慢",
+            "available_options": [
+              "和实际时间一致",
+              "比实际时间慢"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7383041920466951767",
+        "sop_title": "Preview Delay or Freezing in PoE cameras",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "手机/电脑连接的网络类型",
+            "selected_value": "任意网络类型",
+            "available_options": [
+              "同一个网络的WiFI",
+              "其他网络的WiFi或移动网网络",
+              "任意网络类型"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "预览画面OSD状态",
+            "selected_value": "比实际时间慢",
+            "available_options": [
+              "和实际时间一致",
+              "比实际时间慢"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7383026184705023574",
+        "sop_title": "Preview Delay or Freezing in DC 4G cameras",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "手机/电脑连接的网络类型",
+            "selected_value": "任意网络类型",
+            "available_options": [
+              "同一个网络的WiFI",
+              "其他网络的WiFi或移动网网络",
+              "任意网络类型"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "预览画面OSD状态",
+            "selected_value": "比实际时间慢",
+            "available_options": [
+              "和实际时间一致",
+              "比实际时间慢"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7382662088386158026",
+        "sop_title": "Preview Delay or Freezing in Battery 4G cameras",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "手机/电脑连接的网络类型",
+            "selected_value": "任意网络类型",
+            "available_options": [
+              "同一个网络的WiFI",
+              "其他网络的WiFi或移动网网络",
+              "任意网络类型"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "预览画面OSD状态",
+            "selected_value": "比实际时间慢",
+            "available_options": [
+              "和实际时间一致",
+              "比实际时间慢"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "相机无法添加到NVR上": [
+      {
+        "sop_id": "7378337498767824784",
+        "sop_title": "WiFi Camera not being Successfully Added to an NVR",
+        "remark": "",
+        "scenarios": []
+      },
+      {
+        "sop_id": "7307205305094379575",
+        "sop_title": "Battery-Powered Camera Not Being Successfully Added to an NVR",
+        "remark": "",
+        "scenarios": []
+      }
+    ],
+    "相机有线连接但无法访问": [
+      {
+        "sop_id": "7378322695160600460",
+        "sop_title": "PoE Cameras Failing to Establish Wired Connection",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "相机的网络连接方式",
+            "selected_value": "网线",
+            "available_options": [
+              "网线，WiFi，SIM卡"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "手机/电脑连接的网络类型",
+            "selected_value": "任意网络类型",
+            "available_options": [
+              "同一个网络的WiFI，其他网络的WiFi或移动网网络，任意网络类型"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "相机有线连接会掉线": [
+      {
+        "sop_id": "7369623000695444950",
+        "sop_title": "PoE Camera is Difficult to Connect or Drops Intermittently",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "相机的网络连接方式",
+            "selected_value": "网线",
+            "available_options": [
+              "网线，WiFi，SIM卡"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "手机/电脑连接的网络类型",
+            "selected_value": "任意网络类型",
+            "available_options": [
+              "同一个网络的WiFI，其他网络的WiFi或移动网网络，任意网络类型"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "无法重置设备": [
+      {
+        "sop_id": "7369524055612855763",
+        "sop_title": "Unable to Reset Reolink Devices",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "按下Reset按钮之后相机状态",
+            "selected_value": "无声音或语音播报",
+            "available_options": [
+              "有无声音或语音播报",
+              "无声音或语音播报"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "找不到UID\\UID标签无法识别": [
+      {
+        "sop_id": "7369161477359408418",
+        "sop_title": "UID Tag Missing",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "UID标签状态",
+            "selected_value": "丢失\\磨损无法识别",
+            "available_options": [
+              "丢失\\磨损无法识别",
+              "清晰可以识别"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "云绑定失败": [
+      {
+        "sop_id": "7368531205295182830",
+        "sop_title": "Camera not Listed for Reolink Cloud Binding",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "云套餐绑定状态",
+            "selected_value": "云套餐页面检测不到相机",
+            "available_options": [
+              "云套餐页面检测到相机，并绑定成功。",
+              "云套餐页面检测不到相机",
+              "没有绑定云套餐"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7308293596484997558",
+        "sop_title": "Camera cannot Bind to Reolink Cloud",
+        "remark": "",
+        "scenarios": []
+      }
+    ],
+    "Push功能不能打开/不能完成Push Test": [
+      {
+        "sop_id": "7368184484627223323",
+        "sop_title": "Push Notification cannot be Enabled or Push Test Fails on Reolink App",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "Push开关状态",
+            "selected_value": "无法打开",
+            "available_options": [
+              "打开状态，无法打开"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "Push Test状态",
+            "selected_value": "失败收到错误信息",
+            "available_options": [
+              "失败收到错误信息，成功"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "相机IR灯不断循环熄灭亮起": [
+      {
+        "sop_id": "7359123753432783578",
+        "sop_title": "IR Light Anormalies on Plug-in Cameras",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "相机的IR灯状态",
+            "selected_value": "",
+            "available_options": [
+              "常亮",
+              "闪烁",
+              "不断亮起又熄灭"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7359120940711549655",
+        "sop_title": "IR Light Anormalies on Battery Cameras",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "相机的IR灯状态",
+            "selected_value": "",
+            "available_options": [
+              "常亮",
+              "闪烁",
+              "不断亮起又熄灭"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "设备丢失全部设置信息": [
+      {
+        "sop_id": "7356964530942910048",
+        "sop_title": "Battery Cameras Lost Configuration",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "设备的配置保存状态",
+            "selected_value": "全部配置无法保存",
+            "available_options": [
+              "部分配置无法保存",
+              "全部配置无法保存"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7356963949385883231",
+        "sop_title": "Plug-in Camera Lost Configuration",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "设备的配置保存状态",
+            "selected_value": "全部配置无法保存",
+            "available_options": [
+              "部分配置无法保存",
+              "全部配置无法保存"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "电池耗电快": [
+      {
+        "sop_id": "7356960715342618205",
+        "sop_title": "Rapid Battery Drain on Battery WiFi Cameras with Continuous Recording Feature",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "对持续录像的支持",
+            "selected_value": "相机支持持续录像",
+            "available_options": [
+              "相机支持持续录像",
+              "相机不支持持续录像"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7352964680534463387",
+        "sop_title": "Rapid Battery Drain on Battery 4G Cameras",
+        "remark": "",
+        "scenarios": []
+      }
+    ],
+    "相机只能连上一个WiFi频段": [
+      {
+        "sop_id": "7356930880092249681",
+        "sop_title": "Dual-band WiFi Cameras can Only Connect to One Frequency Band",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "是否能连接另一频段的WiFi",
+            "selected_value": "是",
+            "available_options": [
+              "是",
+              "否"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "双向语音时相机端声音小": [
+      {
+        "sop_id": "7356239402697235779",
+        "sop_title": "Incoming Audio Matters During Two-way Talk on Reolink App",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "对讲时，APP端听相机端的语音情况",
+            "selected_value": "几乎没声音或完全听不到",
+            "available_options": [
+              "能够清晰听到",
+              "几乎没声音或完全听不到"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "不能上传云视频": [
+      {
+        "sop_id": "7355875396102921389",
+        "sop_title": "Cameras Do not Upload to the Cloud or Cloud Test Failed",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "云套餐订阅状态",
+            "selected_value": "订阅了云套餐并流量正常",
+            "available_options": [
+              "订阅了云套餐并流量正常",
+              "没有订阅云套餐/流量不满足上传需求"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "云套餐绑定状态",
+            "selected_value": "云套餐页面检测到相机，并绑定成功",
+            "available_options": [
+              "云套餐页面检测到相机，并绑定成功",
+              "云套餐页面检测不到相机",
+              "没有绑定云套餐"
+            ],
+            "scenario_number": 2
+          },
+          {
+            "scenario_name": "云测试状态",
+            "selected_value": "",
+            "available_options": [
+              "云测试成功",
+              "云测试失败"
+            ],
+            "scenario_number": 3
+          }
+        ]
+      }
+    ],
+    "相机设置界面加载不完整": [
+      {
+        "sop_id": "7355871153539259564",
+        "sop_title": "Settings Anormalies on Reolink Softwares",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "相机设置界面状态",
+            "selected_value": "部分设置页面无法加载,出现failed to load错误提示\\功能选项不符合该相机\\缺失功能选项",
+            "available_options": [
+              "部分设置页面无法加载,出现failed to load错误提示\\功能选项不符合该相机\\缺失功能选项",
+              "正常记载无错误提示"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "SD卡不能格式化": [
+      {
+        "sop_id": "7352969905362178974",
+        "sop_title": "SD Card cannot be Formatted on Home Hub",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "SD卡状态",
+            "selected_value": "安装并被识别",
+            "available_options": [
+              "安装并被识别",
+              "没有安装",
+              "无法被识别"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "错误提示信息（SD卡）",
+            "selected_value": "not formatted\\存储空间没有释放",
+            "available_options": [
+              "not formatted\\存储空间没有释放",
+              "无错误提示且存储空间释放"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "电池门铃添加到Home Hub上没有Chime设置": [
+      {
+        "sop_id": "7352966475713352604",
+        "sop_title": "No Chime Settings after Adding Video Doorbell Battery to Home Hub",
+        "remark": "未包含在TOP 100中/原SOP已删除",
+        "scenarios": []
+      }
+    ],
+    "相机日夜模式不自动切换": [
+      {
+        "sop_id": "7352952546324910997",
+        "sop_title": "Day and Night Mode does not Auto Switch",
+        "remark": "",
+        "scenarios": []
+      }
+    ],
+    "修改相机参数后无法保存": [
+      {
+        "sop_id": "7352858174535242644",
+        "sop_title": "Device Partially Lost Configuration",
+        "remark": "",
+        "scenarios": []
+      }
+    ],
+    "预览时无法显示画面": [
+      {
+        "sop_id": "7352630694410982156",
+        "sop_title": "No Picture in Preview",
+        "remark": "未包含在TOP 100中",
+        "scenarios": [
+          {
+            "scenario_name": "预览时画面以及OSD的显示状态",
+            "selected_value": "能显示OSD，但是画面全黑或全白",
+            "available_options": [
+              "能显示OSD，但是画面全黑或全白",
+              "无法显示OSD，也没有预览画面"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "固件无法升级": [
+      {
+        "sop_id": "7352610492260553479",
+        "sop_title": "Firmware Upgrade Failure on Plug-in Devices",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "错误提示信息（firmware）",
+            "selected_value": "Upgrade failed\\进度条不动",
+            "available_options": [
+              "Upgrade failed\\进度条不动",
+              "提示Low firmware version",
+              "升级成功"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "相机不能充电": [
+      {
+        "sop_id": "7308652208059322970",
+        "sop_title": "Battery Problem for Battery-Powered Cameras",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "相机充电灯状态",
+            "selected_value": "交替闪烁或者完全不亮",
+            "available_options": [
+              "交替闪烁或者完全不亮，橙色或绿色常亮"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      },
+      {
+        "sop_id": "7308301653399048639",
+        "sop_title": "Battery-Powered Camera Not Being Charged by the Solar Panel",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "相机充电方式",
+            "selected_value": "Solar Panel",
+            "available_options": [
+              "DC Adapter，Solar Panel"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "相机充电状态",
+            "selected_value": "DC充电正常",
+            "available_options": [
+              "DC充电正常，DC无法充电"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7307318795603810537",
+        "sop_title": "Battery-Powered Camera Not Charging Through a DC Adapter",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "相机充电方式",
+            "selected_value": "DC Adapter",
+            "available_options": [
+              "DC Adapter，Solar Panel"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "相机充电状态",
+            "selected_value": "无法充电/充电速度慢",
+            "available_options": [
+              "无法充电/充电速度慢，充电正常"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "相机在被添加时不能通过无线连接到路由器": [
+      {
+        "sop_id": "7308408224657445325",
+        "sop_title": "DC WiFi Camera cannot Connect to the Router during Initial Setup",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "相机上电状态",
+            "selected_value": "正常上电",
+            "available_options": [
+              "正常上电，无法正常上电"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "错误提示信息（WIFI）",
+            "selected_value": "语音播报路由器连接失败\\APP提示WIFI连接失败",
+            "available_options": [
+              "语音播报路由器连接失败\\APP提示WIFI连接失败",
+              "语音播报路由器连接成功\\APP无WIFI连接失败提示"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      },
+      {
+        "sop_id": "7308306785578783171",
+        "sop_title": "Battery WiFi Camera cannot Connect to the Router during Initial Setup",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "相机上电状态",
+            "selected_value": "正常上电",
+            "available_options": [
+              "正常上电，无法正常上电"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "错误提示信息（WIFI）",
+            "selected_value": "语音播报路由器连接失败\\APP提示WIFI连接失败",
+            "available_options": [
+              "语音播报路由器连接失败\\APP提示WIFI连接失败",
+              "语音播报路由器连接成功\\APP无WIFI连接失败提示"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "特定的PoE机和NVR连接不稳定掉线": [
+      {
+        "sop_id": "7308283723730915763",
+        "sop_title": "Specific PoE Camera Randomly Disconnecting from the NVR When Directly Connected via Ethernet Cable",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "相机和NVR连接方式",
+            "selected_value": "相机和NVR直接有线连接",
+            "available_options": [
+              "相机和NVR直接有线连接",
+              "相机和NVR直接无线连接",
+              "相机通过Switch和NVR连接"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "错误提示信息（NVR)",
+            "selected_value": "video loss/connection failed",
+            "available_options": [
+              "video loss/connection failed",
+              "无错误提示信息"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "相机不能添加到NVR": [
+      {
+        "sop_id": "7307652513300224833",
+        "sop_title": "PoE Camera not being Successfully Added to an NVR",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "相机上电状态",
+            "selected_value": "正常上电",
+            "available_options": [
+              "正常上电",
+              "无法正常上电"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "NVR的IP Channel Listing（Monitor页面）状态",
+            "selected_value": "相机不在列表内",
+            "available_options": [
+              "相机在列表内",
+              "相机不在列表内"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ],
+    "相机扫描WiFi二维码失败（没有听到Beep声）": [
+      {
+        "sop_id": "7307320693715114225",
+        "sop_title": "WiFi Camera Fails to Scan the WiFi QR Code",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "初始化配置（扫描QR Code）状态",
+            "selected_value": "没有声音",
+            "available_options": [
+              "听到Beep声，没有声音"
+            ],
+            "scenario_number": 1
+          }
+        ]
+      }
+    ],
+    "不能收到push notification": [
+      {
+        "sop_id": "7305869269529530751",
+        "sop_title": "Not Receiving Push Notifications in the Reolink App",
+        "remark": "",
+        "scenarios": [
+          {
+            "scenario_name": "相机侦测状态",
+            "selected_value": "可以侦测到物体",
+            "available_options": [
+              "无法侦测到物体",
+              "可以侦测到物体"
+            ],
+            "scenario_number": 1
+          },
+          {
+            "scenario_name": "通知状态",
+            "selected_value": "手机没有收到Push通知(Push功能在手机上已经开启)",
+            "available_options": [
+              "手机收到Push通知",
+              "手机没有收到Push通知(Push功能在手机上已经开启)",
+              "手机收到Push通知但没有声音提示"
+            ],
+            "scenario_number": 2
+          }
+        ]
+      }
+    ]
+  }
+}

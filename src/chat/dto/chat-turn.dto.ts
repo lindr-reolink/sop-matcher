@@ -1,0 +1,18 @@
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+
+export class ChatTurnDto {
+  @IsString()
+  @IsNotEmpty()
+  sessionId!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(2000)
+  message!: string;
+}
+
+export class ResetSessionDto {
+  @IsString()
+  @IsNotEmpty()
+  sessionId!: string;
+}

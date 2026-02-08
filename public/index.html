@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SOP Matcher Console</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="bg-orb bg-orb-a"></div>
+    <div class="bg-orb bg-orb-b"></div>
+
+    <div class="app">
+      <header class="topbar">
+        <div>
+          <h1>SOP Matcher Console</h1>
+          <p>排障对话与 LLM 决策可视化</p>
+        </div>
+        <div class="session-controls">
+          <label for="sessionId">Session</label>
+          <input id="sessionId" type="text" />
+          <button id="newSessionBtn" type="button">新会话</button>
+          <div class="health" id="healthBadge">检查中</div>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="panel chat-panel">
+          <div class="panel-title-row">
+            <h2>对话</h2>
+            <span id="turnCount">0 轮</span>
+          </div>
+          <div id="messages" class="messages"></div>
+          <form id="composer" class="composer">
+            <textarea id="messageInput" rows="2" placeholder="请输入你的排障问题，例如：我的相机有通知但是没有声音"></textarea>
+            <button id="sendBtn" type="submit">发送</button>
+          </form>
+        </section>
+
+        <section class="panel decision-panel">
+          <div class="panel-title-row">
+            <h2>LLM 决策轨迹</h2>
+            <span id="decisionCount">0 条</span>
+          </div>
+          <div id="decisions" class="decisions"></div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

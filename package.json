@@ -1,0 +1,33 @@
+{
+  "name": "sop-matcher",
+  "version": "0.1.0",
+  "description": "Nest.js + LangGraph + Langfuse + MiniMax SOP matcher for troubleshooting conversations",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "start:dev": "tsx watch src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo 'No lint configured yet'",
+    "test": "npm run test:startup",
+    "test:startup": "npm run build && node --test test/startup.smoke.test.mjs"
+  },
+  "dependencies": {
+    "@langchain/langgraph": "^0.2.39",
+    "@nestjs/common": "^10.4.17",
+    "@nestjs/config": "^3.2.3",
+    "@nestjs/core": "^10.4.17",
+    "@nestjs/platform-express": "^10.4.17",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
+    "langfuse": "^3.37.6",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}
