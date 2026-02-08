@@ -22,6 +22,10 @@ export class KnowledgeService implements OnModuleInit {
     return this.knowledge.mapping_info;
   }
 
+  getSopsByGoal(goal: string): SopConfig[] {
+    return this.knowledge.goal_to_sops[goal] ?? [];
+  }
+
   rankGoals(query: string, topK = 8): GoalCandidate[] {
     const cleaned = normalize(query);
 

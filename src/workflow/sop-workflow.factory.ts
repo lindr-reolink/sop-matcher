@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 
-import { SopCandidate } from '../knowledge/knowledge.types';
+import { SopCandidate, SopConfig } from '../knowledge/knowledge.types';
 import { KnowledgeService } from '../knowledge/knowledge.service';
-import { MinimaxService } from '../llm/minimax.service';
+import { MinimaxService, ScenarioCatalogItem, ScenarioFactMatch } from '../llm/minimax.service';
 import { LangfuseService } from '../observability/langfuse.service';
 import {
   appendAssistantTurn,
@@ -267,6 +267,7 @@ export class SopWorkflowFactory {
   private async retrieveCandidatesNode(state: SopWorkflowState) {
     const span = this.langfuseService.startSpan(state.trace, 'graph.retrieve_candidates');
 
+    const recentConversation = buildRecentConversation(state.conversation, 6);
     const recentUserFacts = buildRecentUserFacts(state.conversation, 4, ' ');
     const confirmedScenarioFacts = buildScenarioFacts(state.answeredScenarios, ' ', ' ');
     const query = [state.userMessage, recentUserFacts, confirmedScenarioFacts, state.inferredIntent, state.goalHint]
@@ -281,17 +282,35 @@ export class SopWorkflowFactory {
       state.goalHintConfidence,
       DECISION_RULES.goalCandidateTopK,
     );
+    const topGoal = goalCandidates[0]?.goal ?? '';
+    const topGoalSops = topGoal ? this.knowledgeService.getSopsByGoal(topGoal) : [];
+    const scenarioCatalog = buildScenarioCatalogFromSops(topGoalSops);
+    const extractedScenarioFacts = await this.minimaxService.extractScenarioFacts({
+      trace: state.trace,
+      sessionId: state.sessionId,
+      traceId: state.traceId,
+      userMessage: state.userMessage,
+      recentConversation,
+      answeredScenarios: state.answeredScenarios,
+      scenarioCatalog,
+    });
+    const mergedAnsweredScenarios = mergeScenarioFacts(state.answeredScenarios, extractedScenarioFacts);
+
     const sopCandidates = this.knowledgeService
-      .rankSops(goalCandidates, state.answeredScenarios)
+      .rankSops(goalCandidates, mergedAnsweredScenarios)
       .slice(0, DECISION_RULES.sopCandidateTopK);
 
     this.langfuseService.endSpan(span, {
       query,
       topGoal: goalCandidates[0],
       topSop: sopCandidates[0],
+      scenarioCatalogSize: scenarioCatalog.length,
+      extractedScenarioFacts,
+      answeredScenariosBefore: state.answeredScenarios,
+      answeredScenariosAfter: mergedAnsweredScenarios,
     });
 
-    return { goalCandidates, sopCandidates };
+    return { goalCandidates, sopCandidates, answeredScenarios: mergedAnsweredScenarios };
   }
 
   /**
@@ -501,12 +520,59 @@ function rankByConflictPreference(candidates: SopCandidate[]) {
   return conflictFree.length > 0 ? conflictFree : candidates;
 }
 
+function buildScenarioCatalogFromSops(sops: SopConfig[]): ScenarioCatalogItem[] {
+  const output: ScenarioCatalogItem[] = [];
+  for (const sop of sops) {
+    for (const scenario of sop.scenarios ?? []) {
+      output.push({
+        sopId: sop.sop_id,
+        sopTitle: sop.sop_title,
+        scenarioName: scenario.scenario_name,
+        selectedValue: scenario.selected_value,
+        availableOptions: Array.from(new Set([...(scenario.available_options ?? []), scenario.selected_value])),
+      });
+    }
+  }
+  return output;
+}
+
+function mergeScenarioFacts(
+  answeredScenarios: Record<string, string>,
+  extractedScenarioFacts: ScenarioFactMatch[],
+): Record<string, string> {
+  const merged = { ...answeredScenarios };
+  for (const fact of extractedScenarioFacts) {
+    if (fact.confidence < 0.6) {
+      continue;
+    }
+
+    const existing = merged[fact.scenarioName];
+    if (!existing) {
+      merged[fact.scenarioName] = fact.selectedValue;
+      continue;
+    }
+
+    if (normalizeScenarioValue(existing) === normalizeScenarioValue(fact.selectedValue)) {
+      continue;
+    }
+  }
+
+  return merged;
+}
+
 /** 构建用于意图推理的精简会话文本。 */
 function buildRecentConversation(conversation: SopWorkflowState['conversation'], takeLast: number) {
   return conversation
     .slice(-takeLast)
     .map((turn) => `${turn.role}: ${turn.content}`)
     .join('\n');
+}
+
+function normalizeScenarioValue(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/[，。！？,.!?、:：;；"'“”‘’()（）\[\]{}]/g, '');
 }
 
 /** 提取最近用户事实，用于拼接检索查询。 */
