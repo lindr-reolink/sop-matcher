@@ -82,13 +82,15 @@ export class MinimaxService {
         content:
           [
             '你是资深 Reolink 排障专家，负责把用户问题映射到 SOP 目标。',
-            '你必须输出严格 JSON，不要输出任何额外文字。',
+            '你的输出会被程序解析，必须输出严格 JSON，不得有多余文字。',
             '输出格式:',
             '{"core_intent":"","confidence":0-1,"goal_hint":"","goal_confidence":0-1,"evidence":["..."]}',
             '规则:',
-            '1) core_intent 必须是排障语言，聚焦根因，不要泛化。',
-            '2) goal_hint 必须从给定候选目标中选择；无法判断时输出空字符串。',
-            '3) evidence 最多 3 条，必须是从用户事实中提取的证据。',
+            '1) core_intent 必须是“故障现象+可能根因”风格，避免空泛描述。',
+            '2) goal_hint 必须逐字复制自候选目标列表；不确定时必须输出空字符串。',
+            '3) evidence 最多 3 条，每条都要能回溯到用户输入或历史对话，不要脑补。',
+            '4) 置信度校准：明确直述=0.8~0.95，间接推断=0.5~0.79，信息不足=0.2~0.49。',
+            '5) 只有在证据充分且无明显歧义时，confidence 才可 >=0.9。',
           ].join('\n'),
       },
       {
@@ -99,7 +101,7 @@ export class MinimaxService {
           `已确认场景: ${answered || '无'}`,
           '候选目标列表:',
           goalOptionsText || '无',
-          '请输出最可能的 core_intent 与 goal_hint。',
+          '请按格式输出 core_intent、goal_hint 与证据；若无法确定 goal_hint，返回空字符串。',
         ].join('\n'),
       },
     ];
@@ -122,15 +124,14 @@ export class MinimaxService {
 
       const responseText = await this.invokeChat(messages, 0.2);
       const parsed = safeJsonParse(responseText);
+      const goalHint = normalizeGoalHint(String(parsed?.goal_hint ?? ''), input.goalOptions);
 
       const result: IntentResult = {
         coreIntent: String(parsed?.core_intent ?? input.userMessage).trim(),
-        intentConfidence: clampNumber(parsed?.confidence, 0.55, 0, 1),
-        goalHint: normalizeGoalHint(String(parsed?.goal_hint ?? ''), input.goalOptions),
-        goalHintConfidence: clampNumber(parsed?.goal_confidence, 0.55, 0, 1),
-        evidence: Array.isArray(parsed?.evidence)
-          ? parsed.evidence.map((item: unknown) => String(item))
-          : ['模型未返回 evidence，使用默认证据'],
+        intentConfidence: clampNumber(parsed?.confidence, 0.5, 0, 1),
+        goalHint,
+        goalHintConfidence: goalHint ? clampNumber(parsed?.goal_confidence, 0.55, 0, 1) : 0,
+        evidence: normalizeEvidence(parsed?.evidence),
       };
 
       this.langfuseService.endSpan(span, result);
@@ -189,10 +190,10 @@ export class MinimaxService {
           '{"matches":[{"scenario_name":"","selected_value":"","confidence":0-1,"evidence":""}]}',
           '规则:',
           '1) scenario_name 与 selected_value 必须同时来自给定目录中的合法组合。',
-          '2) 同一个 scenario_name 最多输出 1 条；若同一场景存在冲突或不确定，则不要输出该场景。',
-          '3) 仅抽取用户明确表达或高确定性的事实，不要猜测。',
-          '4) confidence 表示抽取确定性，0-1。',
-          '5) evidence 是一句可回溯的事实摘要，最多 20 字。',
+          '2) 同一个 scenario_name 最多输出 1 条；若同一场景冲突或不确定，必须不输出该场景。',
+          '3) 仅抽取“用户明确表达”的事实，禁止根据常识补全。',
+          '4) confidence 校准：原文直述=0.8~0.95；弱指代=0.6~0.79；不清晰则不要输出。',
+          '5) evidence 是一句可回溯事实摘要，最多 20 字。',
         ].join('\n'),
       },
       {
@@ -203,7 +204,7 @@ export class MinimaxService {
           `已确认场景: ${answered || '无'}`,
           '候选场景目录（请在此范围内匹配）:',
           catalogText,
-          '请输出 matches。',
+          '请仅输出高确定性 matches，宁缺毋滥。',
         ].join('\n'),
       },
     ];
@@ -245,7 +246,7 @@ export class MinimaxService {
             evidence: String(item?.evidence ?? ''),
           } satisfies ScenarioFactMatch;
         })
-        .filter((item): item is ScenarioFactMatch => Boolean(item));
+        .filter((item: ScenarioFactMatch | null): item is ScenarioFactMatch => Boolean(item));
 
       const deduped = dedupeScenarioFactMatches(normalized);
       this.langfuseService.endSpan(span, { matches: deduped });
@@ -281,6 +282,8 @@ export class MinimaxService {
             '输出严格JSON: {"selected_option":"", "confidence":0-1, "reason":""}.',
             'selected_option 必须来自候选选项，无法判断时输出空字符串。',
             '优先利用用户给出的明确事实，不要过度猜测。',
+            '如果用户回答与多个选项都可能匹配，返回空字符串并降低 confidence。',
+            'confidence 校准：明确命中=0.8~0.95，模糊命中=0.5~0.79，无法判断<=0.3。',
           ].join('\n'),
       },
       {
@@ -709,6 +712,19 @@ function normalizeGoalHint(value: string, options: string[]): string {
 
   const fuzzy = pickBestByTextOverlap(cleaned, options);
   return fuzzy ?? '';
+}
+
+function normalizeEvidence(raw: unknown): string[] {
+  if (!Array.isArray(raw)) {
+    return ['模型未返回 evidence，使用默认证据'];
+  }
+
+  const normalized = raw
+    .map((item) => String(item).trim())
+    .filter(Boolean)
+    .slice(0, 3);
+
+  return normalized.length > 0 ? normalized : ['模型未返回 evidence，使用默认证据'];
 }
 
 function pickBestByTextOverlap(text: string, options: string[]): string | null {

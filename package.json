@@ -5,13 +5,16 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "npm run generate:summary && tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "start:dev": "tsx watch src/main.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "echo 'No lint configured yet'",
-    "test": "npm run test:startup",
-    "test:startup": "npm run build && node --test test/startup.smoke.test.mjs"
+    "lint": "eslint \"src/**/*.ts\"",
+    "format": "prettier --write \"src/**/*.ts\" \"docs/**/*.md\" \"test/**/*.mjs\" \"scripts/**/*.mjs\"",
+    "generate:summary": "node scripts/generate-project-summary.mjs",
+    "summary:check": "node scripts/generate-project-summary.mjs --check",
+    "test": "npm run test:all",
+    "test:all": "npm run build && node --test test/**/*.test.mjs"
   },
   "dependencies": {
     "@langchain/langgraph": "^0.2.39",
@@ -27,6 +30,13 @@
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
+    "@typescript-eslint/eslint-plugin": "^8.22.0",
+    "@typescript-eslint/parser": "^8.22.0",
+    "eslint": "^8.57.1",
+    "eslint-config-prettier": "^10.0.1",
+    "eslint-plugin-boundaries": "^4.2.2",
+    "eslint-plugin-import": "^2.31.0",
+    "prettier": "^3.5.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3"
   }

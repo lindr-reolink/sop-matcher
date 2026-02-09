@@ -16,3 +16,10 @@ export class ResetSessionDto {
   @IsNotEmpty()
   sessionId!: string;
 }
+
+export class V2TurnBodyDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(2000)
+  message!: string;
+}

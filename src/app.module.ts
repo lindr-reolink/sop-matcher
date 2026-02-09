@@ -1,14 +1,19 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
-import { ChatController } from './chat/chat.controller';
-import { ChatService } from './chat/chat.service';
+import { HandleTurnUseCase } from './application/use-cases/handle-turn.use-case';
+import { ResetSessionUseCase } from './application/use-cases/reset-session.use-case';
+import { SopTurnWorkflowEngine } from './application/workflow/sop-turn-workflow.engine';
+import { TOKENS } from './application/ports/tokens';
 import { validateEnv } from './config/env.validation';
-import { KnowledgeService } from './knowledge/knowledge.service';
+import { FileKnowledgeRepository } from './infrastructure/knowledge/file-knowledge.repository';
+import { MinimaxLlmAdapter } from './infrastructure/llm/minimax-llm.adapter';
+import { LangfuseObservabilityAdapter } from './infrastructure/observability/langfuse-observability.adapter';
+import { FileBackedSessionRepository } from './infrastructure/session-store/file-backed-session.repository';
+import { ChatV1Controller } from './interfaces/http/v1/chat-v1.controller';
+import { ChatV2Controller } from './interfaces/http/v2/chat-v2.controller';
 import { MinimaxService } from './llm/minimax.service';
 import { LangfuseService } from './observability/langfuse.service';
-import { SessionStoreService } from './workflow/session-store.service';
-import { SopWorkflowFactory } from './workflow/sop-workflow.factory';
 
 @Module({
   imports: [
@@ -17,14 +22,23 @@ import { SopWorkflowFactory } from './workflow/sop-workflow.factory';
       validate: validateEnv,
     }),
   ],
-  controllers: [ChatController],
+  controllers: [ChatV1Controller, ChatV2Controller],
   providers: [
-    ChatService,
-    KnowledgeService,
+    HandleTurnUseCase,
+    ResetSessionUseCase,
+    SopTurnWorkflowEngine,
+    FileKnowledgeRepository,
+    MinimaxLlmAdapter,
+    LangfuseObservabilityAdapter,
+    FileBackedSessionRepository,
     MinimaxService,
     LangfuseService,
-    SopWorkflowFactory,
-    SessionStoreService,
+    { provide: TOKENS.KnowledgeRepository, useExisting: FileKnowledgeRepository },
+    { provide: TOKENS.IntentInferencePort, useExisting: MinimaxLlmAdapter },
+    { provide: TOKENS.ScenarioFactExtractionPort, useExisting: MinimaxLlmAdapter },
+    { provide: TOKENS.ScenarioAnswerClassifierPort, useExisting: MinimaxLlmAdapter },
+    { provide: TOKENS.ObservabilityPort, useExisting: LangfuseObservabilityAdapter },
+    { provide: TOKENS.SessionRepository, useExisting: FileBackedSessionRepository },
   ],
 })
 export class AppModule {}
