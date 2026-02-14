@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 
 import { HandleTurnUseCase } from './application/use-cases/handle-turn.use-case';
 import { ResetSessionUseCase } from './application/use-cases/reset-session.use-case';
+import { SopToolAgentWorkflowEngine } from './application/workflow/sop-tool-agent-workflow.engine';
 import { SopTurnWorkflowEngine } from './application/workflow/sop-turn-workflow.engine';
 import { TOKENS } from './application/ports/tokens';
 import { validateEnv } from './config/env.validation';
@@ -27,6 +28,7 @@ import { LangfuseService } from './observability/langfuse.service';
     HandleTurnUseCase,
     ResetSessionUseCase,
     SopTurnWorkflowEngine,
+    SopToolAgentWorkflowEngine,
     FileKnowledgeRepository,
     MinimaxLlmAdapter,
     LangfuseObservabilityAdapter,

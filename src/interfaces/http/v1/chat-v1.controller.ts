@@ -22,6 +22,7 @@ export class ChatV1Controller {
     const result = await this.handleTurnUseCase.execute({
       sessionId: dto.sessionId,
       message: dto.message,
+      ...(dto.workflowMode ? { workflowMode: dto.workflowMode } : {}),
     });
     return mapTurnResultToV1(result);
   }

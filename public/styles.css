@@ -95,12 +95,14 @@ body {
 }
 
 input,
+select,
 textarea,
 button {
   font: inherit;
 }
 
 input,
+select,
 textarea {
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -110,6 +112,10 @@ textarea {
 
 #sessionId {
   width: 240px;
+}
+
+#workflowMode {
+  width: 150px;
 }
 
 button {
@@ -361,6 +367,10 @@ button:disabled {
 
   #sessionId {
     width: 180px;
+  }
+
+  #workflowMode {
+    width: 130px;
   }
 }
 

@@ -1,10 +1,12 @@
 import { PendingQuestion } from '../../domain/conversation/conversation.models';
 import { KnowledgeSummary } from '../../domain/knowledge/knowledge.models';
 import { FinalRecommendation, NextAction } from '../../domain/matching/matching.models';
+import { WorkflowMode } from '../workflow/workflow-mode';
 
 export type TurnCommand = {
   sessionId: string;
   message: string;
+  workflowMode?: WorkflowMode;
 };
 
 export type TurnIntentResult = {
@@ -42,5 +44,6 @@ export type TurnResult = {
   meta: {
     version: 'v2';
     latencyMs: number;
+    workflowMode: WorkflowMode;
   };
 };

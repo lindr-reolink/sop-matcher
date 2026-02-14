@@ -1,4 +1,6 @@
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+
+import { WorkflowMode } from '../../../application/workflow/workflow-mode';
 
 export class ChatTurnDto {
   @IsString()
@@ -9,6 +11,11 @@ export class ChatTurnDto {
   @IsNotEmpty()
   @MaxLength(2000)
   message!: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['classic', 'tool_agent'])
+  workflowMode?: WorkflowMode;
 }
 
 export class ResetSessionDto {
@@ -22,4 +29,9 @@ export class V2TurnBodyDto {
   @IsNotEmpty()
   @MaxLength(2000)
   message!: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['classic', 'tool_agent'])
+  workflowMode?: WorkflowMode;
 }

@@ -18,7 +18,11 @@ export class ChatV2Controller {
 
   @Post('/chat/sessions/:sessionId/turns')
   async turn(@Param('sessionId') sessionId: string, @Body() dto: V2TurnBodyDto) {
-    const result = await this.handleTurnUseCase.execute({ sessionId, message: dto.message });
+    const result = await this.handleTurnUseCase.execute({
+      sessionId,
+      message: dto.message,
+      ...(dto.workflowMode ? { workflowMode: dto.workflowMode } : {}),
+    });
     return {
       sessionId: result.sessionId,
       done: result.done,

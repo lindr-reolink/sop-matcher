@@ -6,7 +6,9 @@ import { ObservabilityPort } from '../ports/observability.port';
 import { SessionRepository } from '../ports/session.repository.port';
 import { TOKENS } from '../ports/tokens';
 import { initialWorkflowState, SopWorkflowState } from '../workflow/sop-workflow.state';
+import { SopToolAgentWorkflowEngine } from '../workflow/sop-tool-agent-workflow.engine';
 import { SopTurnWorkflowEngine } from '../workflow/sop-turn-workflow.engine';
+import { normalizeWorkflowMode } from '../workflow/workflow-mode';
 
 @Injectable()
 export class HandleTurnUseCase {
@@ -14,6 +16,7 @@ export class HandleTurnUseCase {
 
   constructor(
     @Inject(SopTurnWorkflowEngine) private readonly workflowEngine: SopTurnWorkflowEngine,
+    @Inject(SopToolAgentWorkflowEngine) private readonly toolAgentWorkflowEngine: SopToolAgentWorkflowEngine,
     @Inject(TOKENS.SessionRepository) private readonly sessionRepository: SessionRepository,
     @Inject(TOKENS.ObservabilityPort) private readonly observabilityPort: ObservabilityPort,
     @Inject(TOKENS.KnowledgeRepository) private readonly knowledgeRepository: KnowledgeRepository,
@@ -21,11 +24,13 @@ export class HandleTurnUseCase {
 
   async execute(command: TurnCommand): Promise<TurnResult> {
     const startedAt = Date.now();
+    const workflowMode = normalizeWorkflowMode(command.workflowMode);
+    const workflowEngine = workflowMode === 'tool_agent' ? this.toolAgentWorkflowEngine : this.workflowEngine;
 
     const previous = this.sessionRepository.get(command.sessionId) ?? initialWorkflowState(command.sessionId);
     const turn = previous.conversation.filter((item) => item.role === 'user').length + 1;
     this.logger.log(
-      `[turn:start] session=${command.sessionId} turn=${turn} msg="${truncateForLog(command.message)}" pendingScenario=${previous.pendingQuestion?.scenarioName ?? 'none'}`,
+      `[turn:start] session=${command.sessionId} turn=${turn} workflow=${workflowMode} msg="${truncateForLog(command.message)}" pendingScenario=${previous.pendingQuestion?.scenarioName ?? 'none'}`,
     );
 
     const { trace, traceId } = this.observabilityPort.startTrace({
@@ -35,6 +40,7 @@ export class HandleTurnUseCase {
         pendingQuestion: previous.pendingQuestion,
         answeredScenarios: previous.answeredScenarios,
         conversationLength: previous.conversation.length,
+        workflowMode,
       },
     });
 
@@ -47,10 +53,10 @@ export class HandleTurnUseCase {
 
     let result: SopWorkflowState;
     try {
-      result = await this.workflowEngine.invoke(input);
+      result = await workflowEngine.invoke(input);
     } catch (error) {
       this.logger.error(
-        `[turn:fail] session=${command.sessionId} turn=${turn} durationMs=${Date.now() - startedAt} error=${(error as Error).message}`,
+        `[turn:fail] session=${command.sessionId} turn=${turn} workflow=${workflowMode} durationMs=${Date.now() - startedAt} error=${(error as Error).message}`,
       );
       throw error;
     }
@@ -74,7 +80,7 @@ export class HandleTurnUseCase {
       score: Number(candidate.score.toFixed(3)),
     }));
     this.logger.log(
-      `[turn:end] session=${command.sessionId} turn=${turn} durationMs=${Date.now() - startedAt} done=${result.done} intent="${truncateForLog(result.inferredIntent)}" goalHint="${truncateForLog(result.goalHint)}" topSop=${result.sopCandidates[0]?.sopId ?? 'none'} pendingScenario=${result.pendingQuestion?.scenarioName ?? 'none'}`,
+      `[turn:end] session=${command.sessionId} turn=${turn} workflow=${workflowMode} durationMs=${Date.now() - startedAt} done=${result.done} intent="${truncateForLog(result.inferredIntent)}" goalHint="${truncateForLog(result.goalHint)}" topSop=${result.sopCandidates[0]?.sopId ?? 'none'} pendingScenario=${result.pendingQuestion?.scenarioName ?? 'none'}`,
     );
 
     return {
@@ -103,6 +109,7 @@ export class HandleTurnUseCase {
       meta: {
         version: 'v2',
         latencyMs: Date.now() - startedAt,
+        workflowMode,
       },
     };
   }

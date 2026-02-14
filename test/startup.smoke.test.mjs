@@ -86,6 +86,7 @@ test('chat turn endpoint responds with structured payload', async () => {
       body: JSON.stringify({
         sessionId: 'test-session-001',
         message: '我的相机有通知但是没有声音',
+        workflowMode: 'tool_agent',
       }),
     });
 

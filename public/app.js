@@ -1,5 +1,6 @@
 const state = {
   sessionId: makeSessionId(),
+  workflowMode: 'classic',
   messages: [],
   decisions: [],
   loading: false,
@@ -7,6 +8,7 @@ const state = {
 };
 
 const sessionInput = document.getElementById('sessionId');
+const workflowModeSelect = document.getElementById('workflowMode');
 const newSessionBtn = document.getElementById('newSessionBtn');
 const healthBadge = document.getElementById('healthBadge');
 const messagesEl = document.getElementById('messages');
@@ -19,6 +21,7 @@ const sendBtn = document.getElementById('sendBtn');
 let isComposing = false;
 
 sessionInput.value = state.sessionId;
+workflowModeSelect.value = state.workflowMode;
 
 appendSystemMessage('会话已创建。请输入问题开始排障。');
 render();
@@ -57,6 +60,10 @@ sessionInput.addEventListener('change', () => {
   }
 });
 
+workflowModeSelect.addEventListener('change', () => {
+  state.workflowMode = workflowModeSelect.value === 'tool_agent' ? 'tool_agent' : 'classic';
+});
+
 async function handleSend() {
   const content = inputEl.value.trim();
   if (!content || state.loading) {
@@ -64,7 +71,9 @@ async function handleSend() {
   }
 
   const sessionId = sessionInput.value.trim() || state.sessionId;
+  const workflowMode = workflowModeSelect.value === 'tool_agent' ? 'tool_agent' : 'classic';
   state.sessionId = sessionId;
+  state.workflowMode = workflowMode;
 
   state.messages.push({
     role: 'user',
@@ -83,7 +92,7 @@ async function handleSend() {
     const response = await fetch('/chat/turn', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId, message: content }),
+      body: JSON.stringify({ sessionId, message: content, workflowMode }),
     });
 
     if (!response.ok) {
@@ -92,10 +101,14 @@ async function handleSend() {
     }
 
     const data = await response.json();
-    state.decisions.push(data);
+    const normalizedDecision = {
+      ...data,
+      __workflowMode: data?.meta?.workflowMode ?? workflowMode,
+    };
+    state.decisions.push(normalizedDecision);
     state.messages.push({
       role: 'assistant',
-      content: data.reply ?? 'N/A',
+      content: normalizedDecision.reply ?? 'N/A',
       at: new Date().toISOString(),
       turn: state.decisions.length,
     });
@@ -193,6 +206,7 @@ function renderDecisions() {
       const answeredScenarios = decision.answeredScenarios ?? {};
       const pending = decision.pendingQuestion;
       const recommendation = decision.recommendation;
+      const workflowMode = decision.__workflowMode ?? decision.meta?.workflowMode ?? 'classic';
 
       return `
       <article class="turn-card">
@@ -200,6 +214,11 @@ function renderDecisions() {
           <span class="turn-index">第 ${turn} 轮</span>
           <span class="badge ${decision.done ? 'done' : 'pending'}">${decision.done ? '已收敛' : '进行中'}</span>
         </header>
+
+        <div class="turn-block">
+          <div class="turn-label">Workflow</div>
+          <div class="turn-value"><code>${escapeHtml(String(workflowMode))}</code></div>
+        </div>
 
         <div class="turn-block">
           <div class="turn-label">Trace ID</div>

@@ -48,8 +48,11 @@
 - src/application/ports/tokens.ts
 - src/application/use-cases/handle-turn.use-case.ts
 - src/application/use-cases/reset-session.use-case.ts
+- src/application/workflow/sop-tool-agent-workflow.engine.ts
+- src/application/workflow/sop-tool-agent.workflow.declaration.ts
 - src/application/workflow/sop-turn-workflow.engine.ts
 - src/application/workflow/sop-workflow.state.ts
+- src/application/workflow/workflow-mode.ts
 
 ### Infrastructure
 - src/infrastructure/index.ts
