@@ -12,7 +12,7 @@
 
     <div class="app app-backtest">
       <header class="topbar">
-        <div>
+        <div class="topbar-heading">
           <h1>Batch Backtest Console</h1>
           <p>XLSX 导入批量回测：核心目标与 SOP 命中结果可视化</p>
         </div>
@@ -25,7 +25,10 @@
       <main class="backtest-layout">
         <section class="panel backtest-controls-panel">
           <div class="panel-title-row">
-            <h2>回测配置</h2>
+            <div>
+              <h2>回测配置</h2>
+              <p class="panel-subtitle">导入样本文件并选择工作流模式，支持并发执行与取消</p>
+            </div>
             <span id="runStatusText">未开始</span>
           </div>
 
@@ -65,7 +68,10 @@
 
         <section class="panel backtest-summary-panel">
           <div class="panel-title-row">
-            <h2>汇总指标</h2>
+            <div>
+              <h2>汇总指标</h2>
+              <p class="panel-subtitle">实时统计成功/失败样本与目标/SOP 匹配率</p>
+            </div>
             <span id="summaryTimestamp">-</span>
           </div>
 
@@ -93,10 +99,59 @@
           </div>
         </section>
 
+        <section class="panel prompt-editor-panel">
+          <div class="panel-title-row">
+            <div>
+              <h2>Prompt 编辑（实时写回文件）</h2>
+              <p class="panel-subtitle">编辑核心目标匹配与场景事实抽取 prompt，保存后会写入项目 docs/prompts/minimax</p>
+            </div>
+            <span id="promptEditorStatusText">未加载</span>
+          </div>
+
+          <div class="prompt-editor-body">
+            <div class="prompt-editor-toolbar">
+              <label class="field">
+                <span>Prompt 模块</span>
+                <select id="promptTemplateSelect">
+                  <option value="infer_core_intent">核心目标匹配</option>
+                  <option value="extract_scenario_facts">场景事实抽取</option>
+                </select>
+              </label>
+
+              <div class="control-actions">
+                <button id="promptReloadBtn" class="muted-btn" type="button">刷新</button>
+                <button id="promptSaveBtn" type="button">保存到文件</button>
+              </div>
+            </div>
+
+            <div class="prompt-editor-grid">
+              <label class="field prompt-field">
+                <span>System Prompt <code id="promptSystemFileName">-</code></span>
+                <textarea id="promptSystemInput" class="prompt-textarea" spellcheck="false"></textarea>
+              </label>
+
+              <label class="field prompt-field">
+                <span>User Prompt <code id="promptUserFileName">-</code></span>
+                <textarea id="promptUserInput" class="prompt-textarea" spellcheck="false"></textarea>
+              </label>
+            </div>
+
+            <div id="promptEditorMessage" class="hint">加载中...</div>
+          </div>
+        </section>
+
         <section class="panel backtest-table-panel">
           <div class="panel-title-row">
-            <h2>回测结果列表</h2>
+            <div>
+              <h2>回测结果列表</h2>
+              <p class="panel-subtitle">按样本逐条查看目标识别、原因文本与最终回复</p>
+            </div>
             <span id="resultCount">0 条</span>
+          </div>
+          <div class="table-legend">
+            <span class="legend-item"><span class="legend-dot legend-dot-ok"></span> 完全命中</span>
+            <span class="legend-item"><span class="legend-dot legend-dot-warn"></span> 部分命中</span>
+            <span class="legend-item"><span class="legend-dot legend-dot-bad"></span> 未命中 / 错误</span>
           </div>
           <div class="table-wrap">
             <table class="result-table">

@@ -11,6 +11,11 @@ export type EnvSchema = {
   LANGFUSE_PUBLIC_KEY: string;
   LANGFUSE_SECRET_KEY: string;
   LANGFUSE_BASE_URL: string;
+  DB_HOST: string;
+  DB_PORT: number;
+  DB_NAME: string;
+  DB_USER: string;
+  DB_PASSWORD: string;
 };
 
 export function validateEnv(raw: Record<string, unknown>): EnvSchema {
@@ -34,5 +39,10 @@ export function validateEnv(raw: Record<string, unknown>): EnvSchema {
     LANGFUSE_PUBLIC_KEY: env.LANGFUSE_PUBLIC_KEY ?? '',
     LANGFUSE_SECRET_KEY: env.LANGFUSE_SECRET_KEY ?? '',
     LANGFUSE_BASE_URL: env.LANGFUSE_BASE_URL ?? 'https://cloud.langfuse.com',
+    DB_HOST: env.DB_HOST ?? '',
+    DB_PORT: Number(env.DB_PORT ?? 5432),
+    DB_NAME: env.DB_NAME ?? 'sop_matcher',
+    DB_USER: env.DB_USER ?? 'postgres',
+    DB_PASSWORD: env.DB_PASSWORD ?? '',
   };
 }

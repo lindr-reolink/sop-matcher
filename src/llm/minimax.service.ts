@@ -65,6 +65,16 @@ export class MinimaxService {
     this.maxRetries = Number(this.configService.get<number>('MINIMAX_MAX_RETRIES') ?? 1);
   }
 
+  invalidatePromptTemplateCache(templateNames?: string[]): void {
+    if (!templateNames || templateNames.length === 0) {
+      this.promptTemplateCache.clear();
+      return;
+    }
+    for (const templateName of templateNames) {
+      this.promptTemplateCache.delete(templateName);
+    }
+  }
+
   async inferCoreIntent(input: {
     trace: any;
     sessionId: string;
@@ -73,6 +83,7 @@ export class MinimaxService {
     recentConversation: string;
     answeredScenarios: Record<string, string>;
     goalOptions: string[];
+    goalOptionHints?: Array<{ goal: string; positiveCues: string[]; negativeCues: string[] }>;
   }): Promise<IntentResult> {
     const beginAt = Date.now();
     const answered = Object.entries(input.answeredScenarios)
@@ -80,11 +91,18 @@ export class MinimaxService {
       .join('; ');
 
     const goalOptionsText = input.goalOptions.map((goal, idx) => `${idx + 1}. ${goal}`).join('\n');
+    const goalOptionHintsText = renderGoalOptionHints(input.goalOptionHints);
+    const systemPrompt = [
+      this.renderPromptTemplate('infer-core-intent.system.md'),
+      this.renderPromptTemplate('examples/infer-core-intent.fewshot.md'),
+    ]
+      .filter(Boolean)
+      .join('\n\n');
 
     const messages: ChatMessage[] = [
       {
         role: 'system',
-        content: this.renderPromptTemplate('infer-core-intent.system.md'),
+        content: systemPrompt,
       },
       {
         role: 'user',
@@ -93,6 +111,7 @@ export class MinimaxService {
           recentConversation: input.recentConversation || '无',
           answeredScenarios: answered || '无',
           goalOptionsText: goalOptionsText || '无',
+          goalOptionHintsText: goalOptionHintsText || '无',
         }),
       },
     ];
@@ -1061,6 +1080,23 @@ function overlapScore(a: string, b: string): number {
   }
 
   return hit / Math.max(Math.min(x.length, y.length), 1);
+}
+
+function renderGoalOptionHints(
+  hints: Array<{ goal: string; positiveCues: string[]; negativeCues: string[] }> | undefined,
+): string {
+  if (!Array.isArray(hints) || hints.length === 0) {
+    return '';
+  }
+
+  return hints
+    .slice(0, 12)
+    .map((item, idx) => {
+      const positives = item.positiveCues.filter(Boolean).slice(0, 5).join(' / ') || '无';
+      const negatives = item.negativeCues.filter(Boolean).slice(0, 5).join(' / ') || '无';
+      return `${idx + 1}. ${item.goal}\n   命中线索: ${positives}\n   排除线索: ${negatives}`;
+    })
+    .join('\n');
 }
 
 function normalizeText(text: string): string {

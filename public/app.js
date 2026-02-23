@@ -61,7 +61,7 @@ sessionInput.addEventListener('change', () => {
 });
 
 workflowModeSelect.addEventListener('change', () => {
-  state.workflowMode = workflowModeSelect.value === 'tool_agent' ? 'tool_agent' : 'classic';
+  state.workflowMode = normalizeWorkflowMode(workflowModeSelect.value);
 });
 
 async function handleSend() {
@@ -71,7 +71,7 @@ async function handleSend() {
   }
 
   const sessionId = sessionInput.value.trim() || state.sessionId;
-  const workflowMode = workflowModeSelect.value === 'tool_agent' ? 'tool_agent' : 'classic';
+  const workflowMode = normalizeWorkflowMode(workflowModeSelect.value);
   state.sessionId = sessionId;
   state.workflowMode = workflowMode;
 
@@ -162,6 +162,12 @@ function appendSystemMessage(content) {
   });
 }
 
+function normalizeWorkflowMode(input) {
+  if (input === 'tool_agent') return 'tool_agent';
+  if (input === 'knowledge_graph') return 'knowledge_graph';
+  return 'classic';
+}
+
 function render() {
   renderMessages();
   renderDecisions();
@@ -180,7 +186,7 @@ function renderMessages() {
       return `
       <article class="msg ${message.role}">
         <div class="msg-meta">${roleLabel(message.role)} · ${formatTime(message.at)}${message.turn ? ` · 第${message.turn}轮` : ''}</div>
-        <div>${escapeHtml(message.content).replace(/\n/g, '<br/>')}</div>
+        <div class="msg-body">${escapeHtml(message.content).replace(/\n/g, '<br/>')}</div>
       </article>`;
     })
     .join('');
@@ -190,7 +196,7 @@ function renderMessages() {
 
 function renderDecisions() {
   if (state.decisions.length === 0) {
-    decisionsEl.innerHTML = '<div class="turn-card"><div class="turn-value">暂无决策记录，发送第一条消息后会显示。</div></div>';
+    decisionsEl.innerHTML = '<div class="empty-placeholder">暂无决策记录，发送第一条消息后会显示意图识别、候选 SOP 和澄清问题。</div>';
     return;
   }
 
@@ -209,23 +215,23 @@ function renderDecisions() {
       const workflowMode = decision.__workflowMode ?? decision.meta?.workflowMode ?? 'classic';
 
       return `
-      <article class="turn-card">
+      <article class="turn-card ${decision.done ? 'is-done' : 'is-pending'}">
         <header class="turn-head">
           <span class="turn-index">第 ${turn} 轮</span>
           <span class="badge ${decision.done ? 'done' : 'pending'}">${decision.done ? '已收敛' : '进行中'}</span>
         </header>
 
-        <div class="turn-block">
+        <div class="turn-block compact">
           <div class="turn-label">Workflow</div>
           <div class="turn-value"><code>${escapeHtml(String(workflowMode))}</code></div>
         </div>
 
-        <div class="turn-block">
+        <div class="turn-block compact">
           <div class="turn-label">Trace ID</div>
           <div class="turn-value"><code>${escapeHtml(decision.traceId ?? 'N/A')}</code></div>
         </div>
 
-        <div class="turn-block">
+        <div class="turn-block wide">
           <div class="turn-label">核心意图（置信度 ${intentConfidence}）</div>
           <div class="turn-value">${escapeHtml(intentCore)}</div>
           ${
@@ -240,7 +246,7 @@ function renderDecisions() {
           <div class="turn-value">${goalHint ? `${escapeHtml(goalHint)}（置信度 ${goalHintConfidence}）` : '无'}</div>
         </div>
 
-        <div class="turn-block">
+        <div class="turn-block wide">
           <div class="turn-label">Top SOP 候选</div>
           ${
             topCandidates.length
@@ -254,12 +260,12 @@ function renderDecisions() {
           }
         </div>
 
-        <div class="turn-block">
+        <div class="turn-block wide">
           <div class="turn-label">已确认场景</div>
           <div class="kv-list">${renderScenarioChips(answeredScenarios)}</div>
         </div>
 
-        <div class="turn-block">
+        <div class="turn-block wide">
           <div class="turn-label">待澄清问题</div>
           <div class="turn-value">${
             pending
@@ -268,7 +274,7 @@ function renderDecisions() {
           }</div>
         </div>
 
-        <div class="turn-block">
+        <div class="turn-block wide">
           <div class="turn-label">最终推荐</div>
           <div class="turn-value">${
             recommendation
@@ -286,7 +292,7 @@ function renderDecisions() {
 function renderScenarioChips(answeredScenarios) {
   const entries = Object.entries(answeredScenarios);
   if (entries.length === 0) {
-    return '<span class="kv-chip">暂无</span>';
+    return '<span class="kv-chip empty">暂无</span>';
   }
 
   return entries

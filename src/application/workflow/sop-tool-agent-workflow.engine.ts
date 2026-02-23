@@ -386,11 +386,11 @@ export class SopToolAgentWorkflowEngine {
     };
   }
 
-  private routeAfterPendingScenario(state: ToolAgentWorkflowState) {
+  private routeAfterPendingScenario(state: { retryPendingQuestion: boolean }) {
     return state.retryPendingQuestion ? 'emitRetryPrompt' : 'executeToolPipeline';
   }
 
-  private routeAfterDecision(state: ToolAgentWorkflowState) {
+  private routeAfterDecision(state: { nextAction: 'clarify' | 'finalize' | 'fallback' }) {
     if (state.nextAction === 'finalize') {
       return 'finalizeRecommendation';
     }

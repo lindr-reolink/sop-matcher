@@ -31,3 +31,26 @@ flowchart TD
 - 召回阶段加入 `goal_hint` 加权，优先贴近用户真实故障方向。
 - 收敛阈值下调并结合候选区分度，避免“反复追问后仍不收敛”。
 - 兜底和追问话术改成客服专家风格，避免笼统三连问。
+
+## Classic 简化版（第一性原理）
+核心原则：一轮对话只做 4 件事：接收输入、消费待回答槽位、执行主推理管线、输出回复。
+
+```mermaid
+flowchart TD
+  A["appendUserMessage"] --> B{"resolvePendingScenario"}
+  B -- "未识别" --> C["emitRetryPrompt"] --> END1["END"]
+  B -- "已消费或无待回答" --> D["executeClassicPipeline"]
+  D --> E["emitAssistant"] --> END2["END"]
+```
+
+`executeClassicPipeline` 内部顺序固定：
+1. `infer_intent`（必要时跳过）
+2. `retrieve_candidates`（goal + scenario 事实融合）
+3. `decide_next_step`（finalize / clarify / fallback）
+4. `fallback_response`（仅在低置信时触发 planner）
+
+## 离线回测页面
+- 新增静态页面 `/backtest.html`，用于导入 `xlsx/csv` 批量回测，不引入新的后端 API。
+- 回测页面复用 `/chat/turn`，按行构造独立 `sessionId` 并逐条回放用户消息，避免样本间状态串扰。
+- 支持选择 workflow（classic/tool_agent/knowledge_graph）、5 路并发执行、取消任务、失败记录继续。
+- 输出固定 6 列结果，并在顶部给出核心目标匹配率与 SOP 匹配率汇总。

@@ -33,37 +33,94 @@ function expandGoalRankingQuery(query: string): string {
     /\bnot\s*turn(?:ing)?\s*on\b/i.test(lower);
 
   if (startupLike) {
-    expansions.push('不能开机', '无法开机', '无法启动', '开不了机', 'power on failure');
+    const hasExplicitConnectionFailure =
+      /\boffline\b/i.test(lower) ||
+      /\bconnect(?:ion)?\b/i.test(lower) ||
+      /\bcan'?t\s*(?:connect|add|access|reach)\b/i.test(lower) ||
+      /连不上|无法连接|离线|无法添加|不能被连接/.test(raw);
+
+    if (!hasExplicitConnectionFailure) {
+      expansions.push('不能开机', '无法开机', '无法启动', '开不了机', 'power on failure');
+    }
   }
 
-  return expansions.length > 0 ? `${raw} ${expansions.join(' ')}` : raw;
+  const connectionLike =
+    /\boffline\b/i.test(lower) ||
+    /\bdisconnect(?:ed)?\b/i.test(lower) ||
+    /\bcan'?t\s*(?:connect|add|access|reach)\b/i.test(lower) ||
+    /\bnot\s*(?:connecting|connected|reachable)\b/i.test(lower) ||
+    /连不上|无法连接|离线|无法添加|不能被连接|找不到设备/.test(raw);
+  if (connectionLike) {
+    expansions.push('不能被连接', '无法连接', '离线', 'network connection failure');
+  }
+
+  const videoPreviewLike =
+    /\bblack\s*screen\b/i.test(lower) ||
+    /\bno\s*video\b/i.test(lower) ||
+    /\bno\s*image\b/i.test(lower) ||
+    /\bpreview\b/i.test(lower) ||
+    /\bcan'?t\s*view\b/i.test(lower) ||
+    /黑屏|无画面|看不到画面|预览|打不开画面/.test(raw);
+  if (videoPreviewLike) {
+    expansions.push('无画面', '预览异常', '黑屏', 'video preview issue');
+  }
+
+  const recordingLike =
+    /\bcan'?t\s*record\b/i.test(lower) ||
+    /\bno\s*record(?:ing)?\b/i.test(lower) ||
+    /\bplayback\b/i.test(lower) ||
+    /\bno\s*playback\b/i.test(lower) ||
+    /不能录像|无法录像|没有录像|无回放|回放找不到/.test(raw);
+  if (recordingLike) {
+    expansions.push('不能录像', '无回放', '录像异常', 'recording failure');
+  }
+
+  const chargingLike =
+    /\bcharg(?:e|ing)\b/i.test(lower) ||
+    /\bbattery\b/i.test(lower) ||
+    /\bdrain(?:ing)?\b/i.test(lower) ||
+    /充不了电|无法充电|续航|耗电快|电池/.test(raw);
+  if (chargingLike) {
+    expansions.push('充电异常', '电池异常', '续航异常', 'battery charging issue');
+  }
+
+  if (startupLike && /\bbut\b/i.test(lower) && connectionLike) {
+    expansions.push('无法连接', '离线');
+  }
+
+  const deduped = Array.from(new Set(expansions.filter(Boolean)));
+  return deduped.length > 0 ? `${raw} ${deduped.join(' ')}` : raw;
 }
 
 export function boostGoalCandidates(
   snapshot: KnowledgeSnapshot,
   goalCandidates: GoalCandidate[],
   goalHint: string,
-  goalHintConfidence: number,
+  _goalHintConfidence: number,
   topK = 8,
 ): GoalCandidate[] {
-  const normalizedConfidence = clamp(goalHintConfidence, 0, 1);
-  if (!goalHint || !snapshot.goals.includes(goalHint) || normalizedConfidence < 0.55) {
+  if (!goalHint || !snapshot.goals.includes(goalHint)) {
+    return goalCandidates.slice(0, topK);
+  }
+
+  const goalHintRank = goalCandidates.findIndex((item) => item.goal === goalHint);
+  if (goalHintRank < 0 || goalHintRank > 4) {
     return goalCandidates.slice(0, topK);
   }
 
   const map = new Map(goalCandidates.map((item) => [item.goal, item.score]));
   const baseline = map.get(goalHint) ?? 0;
-  const boosted = clamp(Math.max(baseline, normalizedConfidence), 0, 1);
+  const lexicalTopScore = goalCandidates[0]?.score ?? baseline;
+  const boosted =
+    goalHintRank === 0
+      ? clamp(Math.max(baseline, lexicalTopScore + 0.08), 0, 1)
+      : clamp(Math.max(baseline, baseline + 0.04), 0, 1);
   map.set(goalHint, boosted);
 
   const reranked = Array.from(map.entries())
     .map(([goal, score]) => ({ goal, score }))
     .sort((a, b) => b.score - a.score)
     .slice(0, topK);
-
-  if (!reranked.find((item) => item.goal === goalHint)) {
-    reranked.unshift({ goal: goalHint, score: boosted });
-  }
 
   return reranked.slice(0, topK);
 }
@@ -119,35 +176,44 @@ export function pickBestClarificationQuestion(
     .filter((candidate) => candidate.conflictScenarioCount === 0)
     .filter((candidate) => candidate.matchedScenarioCount > 0 && candidate.missingScenarios.length > 0)
     .sort((a, b) => b.score - a.score);
+  const topCandidates = consistentCandidates.slice(0, 5);
 
   if (partialMatched.length > 0) {
     const target = partialMatched[0];
     const nextMissing = [...target.missingScenarios].sort((a, b) => a.scenario_number - b.scenario_number)[0];
     if (nextMissing) {
+      const disambiguationOptions = collectCandidateSelectedValueOptions(topCandidates, nextMissing.scenario_name);
+      const options =
+        disambiguationOptions.length >= 2
+          ? disambiguationOptions
+          : Array.from(new Set([...(nextMissing.available_options ?? []), nextMissing.selected_value]));
+      const candidateCoverage = computeCandidateCoverage(nextMissing.scenario_name, topCandidates);
+      const infoGainScore = computeInfoGainScore({
+        coverage: candidateCoverage,
+        optionVotesSize: Math.max(disambiguationOptions.length, new Set(options).size > 1 ? 2 : 1),
+        candidateCount: Math.max(topCandidates.length, 1),
+        optionCount: options.length,
+      });
       return {
         name: nextMissing.scenario_name,
-        options: Array.from(new Set([...(nextMissing.available_options ?? []), nextMissing.selected_value])),
+        options,
         score: target.score + 0.2,
+        infoGainScore,
+        candidateCoverage,
+        optionCount: options.length,
         sampleOrder: nextMissing.scenario_number,
       };
     }
   }
-
-  const topSop = consistentCandidates[0];
-  if (topSop && topSop.missingScenarios.length > 0) {
-    const nextMissing = [...topSop.missingScenarios].sort((a, b) => a.scenario_number - b.scenario_number)[0];
-    if (nextMissing) {
-      return {
-        name: nextMissing.scenario_name,
-        options: Array.from(new Set([...(nextMissing.available_options ?? []), nextMissing.selected_value])),
-        score: topSop.score + 0.1,
-        sampleOrder: nextMissing.scenario_number,
-      };
+  const scenarioStats: Record<
+    string,
+    {
+      score: number;
+      optionVotes: Map<string, number>;
+      sampleOrder: number;
+      candidateRefs: Set<string>;
     }
-  }
-
-  const topCandidates = consistentCandidates.slice(0, 5);
-  const scenarioStats: Record<string, { score: number; options: Set<string>; optionVotes: Map<string, number>; sampleOrder: number }> = {};
+  > = {};
 
   for (const candidate of topCandidates) {
     for (const scenario of candidate.requiredScenarios) {
@@ -157,16 +223,13 @@ export function pickBestClarificationQuestion(
 
       const stat = scenarioStats[scenario.scenario_name] ?? {
         score: 0,
-        options: new Set<string>(),
         optionVotes: new Map<string, number>(),
         sampleOrder: scenario.scenario_number,
+        candidateRefs: new Set<string>(),
       };
 
       stat.score += candidate.score;
-      stat.options.add(scenario.selected_value);
-      for (const option of scenario.available_options ?? []) {
-        stat.options.add(option);
-      }
+      stat.candidateRefs.add(candidate.sopId);
       const prevVotes = stat.optionVotes.get(scenario.selected_value) ?? 0;
       stat.optionVotes.set(scenario.selected_value, prevVotes + candidate.score);
       scenarioStats[scenario.scenario_name] = stat;
@@ -175,14 +238,40 @@ export function pickBestClarificationQuestion(
 
   const rankedScenarios = Object.entries(scenarioStats)
     .map(([name, stat]) => {
+      const sortedOptions = Array.from(stat.optionVotes.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(([value]) => value);
+      const optionCount = sortedOptions.length;
+      const candidateRefCount = stat.candidateRefs.size;
       const separability = stat.optionVotes.size <= 1 ? 0 : stat.optionVotes.size / Math.max(topCandidates.length, 1);
+      const coverage = clamp(
+        stat.score /
+          Math.max(
+            topCandidates.reduce((sum, candidate) => sum + candidate.score, 0),
+            0.0001,
+          ),
+        0,
+        1,
+      );
+      const infoGainScore = computeInfoGainScore({
+        coverage,
+        optionVotesSize: stat.optionVotes.size,
+        candidateCount: Math.max(topCandidates.length, 1),
+        optionCount,
+      });
+      const isDisambiguationQuestion = candidateRefCount >= 2 && stat.optionVotes.size >= 2;
       return {
         name,
-        options: Array.from(stat.options),
-        score: stat.score * (1 + separability),
+        options: sortedOptions,
+        score: stat.score * (1 + separability) * optionPenalty(optionCount),
+        infoGainScore,
+        candidateCoverage: coverage,
+        optionCount,
+        isDisambiguationQuestion,
         sampleOrder: stat.sampleOrder,
       };
     })
+    .filter((item) => item.isDisambiguationQuestion)
     .sort((a, b) => {
       if (b.score !== a.score) {
         return b.score - a.score;
@@ -302,4 +391,56 @@ function textOverlapRatio(a: string, b: string): number {
   }
 
   return hits / Math.max(short.length, 1);
+}
+
+function computeCandidateCoverage(scenarioName: string, candidates: SopCandidate[]): number {
+  if (candidates.length === 0) {
+    return 0;
+  }
+
+  const totalScore = candidates.reduce((sum, candidate) => sum + candidate.score, 0);
+  if (totalScore <= 0) {
+    return 0;
+  }
+
+  const coveredScore = candidates.reduce((sum, candidate) => {
+    const hasScenario = candidate.requiredScenarios.some((scenario) => scenario.scenario_name === scenarioName);
+    return sum + (hasScenario ? candidate.score : 0);
+  }, 0);
+
+  return clamp(coveredScore / totalScore, 0, 1);
+}
+
+function collectCandidateSelectedValueOptions(candidates: SopCandidate[], scenarioName: string): string[] {
+  const votes = new Map<string, number>();
+  for (const candidate of candidates) {
+    const scenario = candidate.requiredScenarios.find((item) => item.scenario_name === scenarioName);
+    if (!scenario) {
+      continue;
+    }
+    votes.set(scenario.selected_value, (votes.get(scenario.selected_value) ?? 0) + candidate.score);
+  }
+
+  return Array.from(votes.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([value]) => value);
+}
+
+function computeInfoGainScore(input: {
+  coverage: number;
+  optionVotesSize: number;
+  candidateCount: number;
+  optionCount: number;
+}): number {
+  const separability =
+    input.optionVotesSize <= 1 ? 0 : clamp(input.optionVotesSize / Math.max(input.candidateCount, 1), 0, 1);
+  const blended = input.coverage * 0.55 + separability * 0.45;
+  return clamp(blended * optionPenalty(input.optionCount), 0, 1);
+}
+
+function optionPenalty(optionCount: number): number {
+  if (optionCount <= 6) {
+    return 1;
+  }
+  return clamp(1 - (optionCount - 6) * 0.12, 0.4, 1);
 }

@@ -28,3 +28,10 @@ export function clamp(value: number, min: number, max: number): number {
   }
   return value;
 }
+
+export function normalizeForMatch(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/[，。！？,.!?、:：;；"'""''()（）\[\]{}]/g, '');
+}

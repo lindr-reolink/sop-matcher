@@ -31,6 +31,8 @@ export class ChatV2Controller {
       clarification: result.pendingQuestion,
       recommendation: result.recommendation,
       decision: result.decision,
+      routing: result.routing,
+      audit: result.audit,
       trace: {
         traceId: result.traceId,
       },

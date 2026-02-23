@@ -82,3 +82,55 @@ test('decision policy clarifies when unresolved but possible', async () => {
   assert.equal(result.nextAction, 'clarify');
   assert.equal(result.clarification?.name, 'Power');
 });
+
+test('decision policy finalizes directly when matched SOP has no scenarios', async () => {
+  const { decideNextAction } = require('../dist/domain/matching/services/decision-policy.js');
+
+  const result = decideNextAction({
+    sopCandidates: [
+      {
+        goal: 'A',
+        sopId: 'S_NO_SCENARIO',
+        sopTitle: 'No Scenario SOP',
+        remark: '',
+        score: 0.22,
+        scenarioMatchScore: 0.2,
+        matchedScenarioCount: 0,
+        conflictScenarioCount: 0,
+        missingScenarios: [],
+        matchedScenarios: [],
+        conflictScenarios: [],
+        requiredScenarios: [],
+      },
+      {
+        goal: 'B',
+        sopId: 'S_OTHER',
+        sopTitle: 'Other SOP',
+        remark: '',
+        score: 0.2,
+        scenarioMatchScore: 0.2,
+        matchedScenarioCount: 0,
+        conflictScenarioCount: 0,
+        missingScenarios: [],
+        matchedScenarios: [],
+        conflictScenarios: [],
+        requiredScenarios: [],
+      },
+    ],
+    answeredScenarios: {},
+    inferredIntent: 'test intent',
+    userMessage: 'test',
+    clarification: {
+      name: 'Power',
+      options: ['Battery', 'DC'],
+      score: 1,
+      infoGainScore: 0.9,
+      candidateCoverage: 1,
+      optionCount: 2,
+      sampleOrder: 1,
+    },
+  });
+
+  assert.equal(result.nextAction, 'finalize');
+  assert.equal(result.recommendation?.sopId, 'S_NO_SCENARIO');
+});

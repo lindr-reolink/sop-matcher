@@ -14,7 +14,8 @@
     "generate:summary": "node scripts/generate-project-summary.mjs",
     "summary:check": "node scripts/generate-project-summary.mjs --check",
     "test": "npm run test:all",
-    "test:all": "npm run build && node --test test/**/*.test.mjs"
+    "test:all": "npm run build && node --test test/**/*.test.mjs",
+    "db:import": "npx tsx scripts/import-knowledge.ts"
   },
   "dependencies": {
     "@langchain/langgraph": "^0.2.39",
@@ -25,6 +26,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "langfuse": "^3.37.6",
+    "pg": "^8.13.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
@@ -38,6 +40,7 @@
     "eslint-plugin-import": "^2.31.0",
     "prettier": "^3.5.1",
     "tsx": "^4.19.2",
+    "@types/pg": "^8.11.11",
     "typescript": "^5.7.3"
   }
 }

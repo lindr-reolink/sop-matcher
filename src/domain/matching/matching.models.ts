@@ -24,6 +24,9 @@ export type ClarificationQuestion = {
   name: string;
   options: string[];
   score: number;
+  infoGainScore: number;
+  candidateCoverage: number;
+  optionCount: number;
   sampleOrder: number;
 };
 

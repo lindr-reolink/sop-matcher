@@ -25,6 +25,14 @@ const state = {
   abortController: null,
   fileName: '',
   columnMap: null,
+  promptEditor: {
+    loading: false,
+    saving: false,
+    modules: [],
+    selectedTemplateId: 'infer_core_intent',
+    message: '加载中...',
+    messageType: 'info',
+  },
 };
 
 const fileInput = document.getElementById('fileInput');
@@ -46,11 +54,22 @@ const metricSuccess = document.getElementById('metricSuccess');
 const metricFailed = document.getElementById('metricFailed');
 const metricGoalRate = document.getElementById('metricGoalRate');
 const metricSopRate = document.getElementById('metricSopRate');
+const promptEditorStatusText = document.getElementById('promptEditorStatusText');
+const promptEditorMessage = document.getElementById('promptEditorMessage');
+const promptTemplateSelect = document.getElementById('promptTemplateSelect');
+const promptReloadBtn = document.getElementById('promptReloadBtn');
+const promptSaveBtn = document.getElementById('promptSaveBtn');
+const promptSystemFileName = document.getElementById('promptSystemFileName');
+const promptUserFileName = document.getElementById('promptUserFileName');
+const promptSystemInput = document.getElementById('promptSystemInput');
+const promptUserInput = document.getElementById('promptUserInput');
 
 workflowModeSelect.value = state.workflowMode;
+promptTemplateSelect.value = state.promptEditor.selectedTemplateId;
 render();
 checkHealth();
 setInterval(checkHealth, 15000);
+loadPromptTemplates();
 
 fileInput.addEventListener('change', async (event) => {
   const file = event.target.files?.[0] ?? null;
@@ -69,6 +88,31 @@ startBtn.addEventListener('click', async () => {
 
 cancelBtn.addEventListener('click', () => {
   requestCancel();
+});
+
+promptTemplateSelect.addEventListener('change', () => {
+  state.promptEditor.selectedTemplateId = promptTemplateSelect.value;
+  renderPromptEditor();
+});
+
+promptReloadBtn.addEventListener('click', async () => {
+  await loadPromptTemplates();
+});
+
+promptSaveBtn.addEventListener('click', async () => {
+  await savePromptTemplates();
+});
+
+promptSystemInput.addEventListener('input', () => {
+  const current = getSelectedPromptModule();
+  if (!current) return;
+  current.files.system.content = promptSystemInput.value;
+});
+
+promptUserInput.addEventListener('input', () => {
+  const current = getSelectedPromptModule();
+  if (!current) return;
+  current.files.user.content = promptUserInput.value;
 });
 
 async function handleFileChange(file) {
@@ -458,6 +502,7 @@ function render() {
   renderSummary();
   renderResults();
   renderControls();
+  renderPromptEditor();
 }
 
 function renderControls() {
@@ -477,15 +522,20 @@ function renderControls() {
   }
 
   if (state.running) {
+    runStatusText.classList.remove('status-done', 'status-cancel', 'status-error');
     runStatusText.textContent = state.cancelling ? '取消中' : '执行中';
     return;
   }
 
   if (state.completed > 0) {
+    runStatusText.classList.remove('status-error');
+    runStatusText.classList.toggle('status-cancel', state.cancelling);
+    runStatusText.classList.toggle('status-done', !state.cancelling);
     runStatusText.textContent = state.cancelling ? '已取消' : '已完成';
     return;
   }
 
+  runStatusText.classList.remove('status-done', 'status-cancel', 'status-error');
   runStatusText.textContent = '未开始';
 }
 
@@ -495,7 +545,7 @@ function renderProgress() {
   const percentage = total > 0 ? Math.floor((completed / total) * 100) : 0;
 
   progressBar.style.width = `${percentage}%`;
-  progressText.textContent = `${completed} / ${total}`;
+  progressText.textContent = `${completed} / ${total} (${percentage}%)`;
   progressBar.parentElement.setAttribute('aria-valuenow', String(percentage));
 }
 
@@ -530,21 +580,72 @@ function renderResults() {
 
   resultBody.innerHTML = rows
     .map((row) => {
-      const rowClass = row.error ? 'result-row error' : 'result-row';
+      const rowClass = `result-row ${classifyResultRow(row)}`;
       const replyText = row.error ? `[ERROR] ${row.error}` : row.actualReply;
+      const goalBadge = renderMatchBadge('Goal', row.goalMatched);
+      const sopBadge = renderMatchBadge('SOP', row.sopMatched);
+      const durationText = Number.isFinite(row.durationMs) ? `${row.durationMs}ms` : '-';
 
       return `
       <tr class="${rowClass}">
-        <td>${escapeHtml(row.firstThreeMessages)}</td>
-        <td>${escapeHtml(row.expectedGoal)}</td>
-        <td>${escapeHtml(row.expectedSopTitle)}</td>
-        <td>${escapeHtml(row.actualGoal)}</td>
-        <td>${escapeHtml(row.goalHintReason || '')}</td>
-        <td>${escapeHtml(replyText)}</td>
-        <td>${escapeHtml(row.actualSopTitle)}</td>
+        <td>
+          <div class="cell-stack">
+            <div class="cell-meta">#${escapeHtml(String(row.rowIndex))} · ${escapeHtml(String(row.workflowMode || state.workflowMode))} · ${escapeHtml(durationText)}</div>
+            <div class="cell-line">${escapeHtml(row.firstThreeMessages)}</div>
+          </div>
+        </td>
+        <td>
+          <div class="cell-stack">
+            ${goalBadge}
+            <div class="cell-line">${escapeHtml(row.expectedGoal)}</div>
+          </div>
+        </td>
+        <td>
+          <div class="cell-stack">
+            ${sopBadge}
+            <div class="cell-line">${escapeHtml(row.expectedSopTitle)}</div>
+          </div>
+        </td>
+        <td><div class="cell-line">${escapeHtml(row.actualGoal)}</div></td>
+        <td><div class="cell-line">${escapeHtml(row.goalHintReason || '')}</div></td>
+        <td>
+          <div class="cell-stack">
+            ${row.error ? '<div class="match-badge bad">请求错误</div>' : '<div class="match-badge na">模型回复</div>'}
+            <div class="cell-line reply-preview">${escapeHtml(replyText)}</div>
+          </div>
+        </td>
+        <td><div class="cell-line">${escapeHtml(row.actualSopTitle)}</div></td>
       </tr>`;
     })
     .join('');
+}
+
+function classifyResultRow(row) {
+  if (row.error) {
+    return 'error';
+  }
+
+  if (row.goalMatched && (row.sopMatched === true || row.sopMatched === null)) {
+    return 'success';
+  }
+
+  if (row.goalMatched || row.sopMatched === true) {
+    return 'partial';
+  }
+
+  return 'mismatch';
+}
+
+function renderMatchBadge(label, matched) {
+  if (matched === true) {
+    return `<div class="match-badge ok">${escapeHtml(label)} 命中</div>`;
+  }
+
+  if (matched === false) {
+    return `<div class="match-badge bad">${escapeHtml(label)} 未命中</div>`;
+  }
+
+  return `<div class="match-badge warn">${escapeHtml(label)} 无期望值</div>`;
 }
 
 function buildGoalHintReason(goalHint, goalHintConfidence, evidence) {
@@ -566,6 +667,128 @@ function setRunMessage(message, type) {
   } else if (type === 'error') {
     runMessage.classList.add('hint-error');
   }
+}
+
+async function loadPromptTemplates() {
+  state.promptEditor.loading = true;
+  setPromptEditorMessage('正在加载 prompt 文件...', 'info');
+  renderPromptEditor();
+
+  try {
+    const response = await fetch('/v2/ops/prompts/minimax/templates', { cache: 'no-store' });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+    }
+
+    const data = await response.json();
+    state.promptEditor.modules = Array.isArray(data?.items) ? data.items : [];
+    if (!state.promptEditor.modules.find((item) => item.id === state.promptEditor.selectedTemplateId)) {
+      state.promptEditor.selectedTemplateId = state.promptEditor.modules[0]?.id || 'infer_core_intent';
+      promptTemplateSelect.value = state.promptEditor.selectedTemplateId;
+    }
+
+    setPromptEditorMessage('Prompt 文件已加载。', 'success');
+  } catch (error) {
+    setPromptEditorMessage(`加载失败：${error.message}`, 'error');
+  } finally {
+    state.promptEditor.loading = false;
+    renderPromptEditor();
+  }
+}
+
+async function savePromptTemplates() {
+  const current = getSelectedPromptModule();
+  if (!current || state.promptEditor.saving) {
+    return;
+  }
+
+  state.promptEditor.saving = true;
+  setPromptEditorMessage('正在保存到项目 prompt 文件...', 'info');
+  renderPromptEditor();
+
+  try {
+    const response = await fetch(`/v2/ops/prompts/minimax/templates/${encodeURIComponent(current.id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemContent: promptSystemInput.value,
+        userContent: promptUserInput.value,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+    }
+
+    const data = await response.json();
+    const updated = data?.item;
+    const index = state.promptEditor.modules.findIndex((item) => item.id === current.id);
+    if (updated && index >= 0) {
+      state.promptEditor.modules[index] = updated;
+    }
+    setPromptEditorMessage('已保存，并已刷新服务端 prompt 缓存。', 'success');
+  } catch (error) {
+    setPromptEditorMessage(`保存失败：${error.message}`, 'error');
+  } finally {
+    state.promptEditor.saving = false;
+    renderPromptEditor();
+  }
+}
+
+function renderPromptEditor() {
+  promptReloadBtn.disabled = state.promptEditor.loading || state.promptEditor.saving;
+  promptSaveBtn.disabled = state.promptEditor.loading || state.promptEditor.saving || !getSelectedPromptModule();
+  promptTemplateSelect.disabled = state.promptEditor.loading || state.promptEditor.saving;
+
+  const current = getSelectedPromptModule();
+  const statusClass = state.promptEditor.messageType === 'error' ? 'status-error' : state.promptEditor.messageType === 'success' ? 'status-done' : '';
+  promptEditorStatusText.classList.remove('status-done', 'status-error');
+  if (statusClass) {
+    promptEditorStatusText.classList.add(statusClass);
+  }
+  promptEditorStatusText.textContent = state.promptEditor.loading
+    ? '加载中'
+    : state.promptEditor.saving
+      ? '保存中'
+      : current?.title || '未加载';
+
+  promptEditorMessage.textContent = state.promptEditor.message;
+  promptEditorMessage.classList.remove('hint-success', 'hint-error');
+  if (state.promptEditor.messageType === 'success') {
+    promptEditorMessage.classList.add('hint-success');
+  } else if (state.promptEditor.messageType === 'error') {
+    promptEditorMessage.classList.add('hint-error');
+  }
+
+  if (!current) {
+    promptSystemFileName.textContent = '-';
+    promptUserFileName.textContent = '-';
+    promptSystemInput.value = '';
+    promptUserInput.value = '';
+    promptSystemInput.disabled = true;
+    promptUserInput.disabled = true;
+    return;
+  }
+
+  promptSystemFileName.textContent = current.files?.system?.templateName || '-';
+  promptUserFileName.textContent = current.files?.user?.templateName || '-';
+  if (document.activeElement !== promptSystemInput) {
+    promptSystemInput.value = current.files?.system?.content || '';
+  }
+  if (document.activeElement !== promptUserInput) {
+    promptUserInput.value = current.files?.user?.content || '';
+  }
+  promptSystemInput.disabled = false;
+  promptUserInput.disabled = false;
+}
+
+function getSelectedPromptModule() {
+  return state.promptEditor.modules.find((item) => item.id === state.promptEditor.selectedTemplateId) || null;
+}
+
+function setPromptEditorMessage(message, type = 'info') {
+  state.promptEditor.message = message;
+  state.promptEditor.messageType = type;
 }
 
 async function checkHealth() {

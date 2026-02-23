@@ -1,12 +1,16 @@
 import { clamp } from '../../../shared/kernel/value-objects';
 import { ClarificationQuestion, FinalRecommendation, NextAction, SopCandidate } from '../matching.models';
+import { DecisionReasonCode } from '../../ops/ops.models';
 
 export const DECISION_RULES = {
-  strongScore: 0.58,
-  strongGap: 0.08,
-  relaxedScore: 0.42,
-  relaxedGap: 0.03,
-  fallbackLowScore: 0.28,
+  strongScore: 0.56,
+  strongGap: 0.07,
+  relaxedScore: 0.5,
+  relaxedGap: 0.06,
+  fallbackLowScore: 0.3,
+  clarificationMinInfoGain: 0.12,
+  clarificationMinOptions: 2,
+  clarificationMaxOptions: 6,
   topCandidateWindow: 5,
   goalCandidateTopK: 8,
   lexicalGoalTopK: 10,
@@ -19,6 +23,8 @@ export type DecisionResult = {
   confidence: number;
   recommendation: FinalRecommendation | null;
   clarification: ClarificationQuestion | null;
+  reasonCode: DecisionReasonCode;
+  reasonCodes: DecisionReasonCode[];
 };
 
 export function decideNextAction(input: {
@@ -27,28 +33,59 @@ export function decideNextAction(input: {
   inferredIntent: string;
   userMessage: string;
   clarification: ClarificationQuestion | null;
+  clarifyRoundsUsed?: number;
+  clarifyBudget?: number;
 }): DecisionResult {
   const rankedCandidates = rankByConflictPreference(input.sopCandidates);
   const top = rankedCandidates[0];
   const second = rankedCandidates[1];
 
   if (!top) {
-    return { nextAction: 'fallback', confidence: 0, recommendation: null, clarification: null };
+    return withReason(
+      { nextAction: 'fallback', confidence: 0, recommendation: null, clarification: null },
+      'FALLBACK_NO_CANDIDATE',
+    );
   }
 
   const topWindow = rankedCandidates.slice(0, DECISION_RULES.topCandidateWindow);
 
   if (shouldFallbackForNoSelectedValueMatch(rankedCandidates, input.answeredScenarios)) {
-    return { nextAction: 'fallback', confidence: top.score, recommendation: null, clarification: null };
+    return withReason(
+      { nextAction: 'fallback', confidence: top.score, recommendation: null, clarification: null },
+      'FALLBACK_NO_SCENARIO_MATCH',
+    );
+  }
+
+  if (shouldDirectFinalizeForNoScenarioSop(top)) {
+    const recommendation: FinalRecommendation = {
+      goal: top.goal,
+      sopId: top.sopId,
+      sopTitle: top.sopTitle,
+      confidence: round(top.score),
+      reasoning: [
+        `核心意图匹配: ${input.inferredIntent || input.userMessage}`,
+        `目标匹配: ${top.goal}`,
+        '该目标下命中的 SOP 无场景约束，直接返回排障步骤',
+      ],
+    };
+    return withReason(
+      { nextAction: 'finalize', confidence: top.score, recommendation, clarification: null },
+      'FINALIZE',
+    );
   }
 
   if (isAllLowOrConflicted(topWindow, DECISION_RULES.fallbackLowScore)) {
-    return { nextAction: 'fallback', confidence: top.score, recommendation: null, clarification: null };
+    const allConflicted = topWindow.every((candidate) => candidate.conflictScenarios.length > 0);
+    return withReason(
+      { nextAction: 'fallback', confidence: top.score, recommendation: null, clarification: null },
+      allConflicted ? 'FALLBACK_CONFLICT' : 'FALLBACK_LOW_CONFIDENCE',
+    );
   }
 
   const gap = top.score - (second?.score ?? 0);
+  const clarificationUsable = isClarificationUsable(input.clarification, input.clarifyRoundsUsed, input.clarifyBudget);
 
-  if (shouldFinalize(top, gap, input.clarification)) {
+  if (shouldFinalize(top, gap, input.clarification, clarificationUsable)) {
     const recommendation: FinalRecommendation = {
       goal: top.goal,
       sopId: top.sopId,
@@ -61,17 +98,32 @@ export function decideNextAction(input: {
         `候选区分度: ${round(gap)}`,
       ],
     };
-    return { nextAction: 'finalize', confidence: top.score, recommendation, clarification: null };
+    return withReason(
+      { nextAction: 'finalize', confidence: top.score, recommendation, clarification: null },
+      'FINALIZE',
+    );
   }
 
-  if (input.clarification) {
-    return { nextAction: 'clarify', confidence: top.score, recommendation: null, clarification: input.clarification };
+  if (input.clarification && clarificationUsable) {
+    return withReason(
+      { nextAction: 'clarify', confidence: top.score, recommendation: null, clarification: input.clarification },
+      'CLARIFY',
+    );
   }
 
-  return { nextAction: 'fallback', confidence: top.score, recommendation: null, clarification: null };
+  const fallbackReason = top.conflictScenarios.length > 0 ? 'FALLBACK_CONFLICT' : 'FALLBACK_LOW_CONFIDENCE';
+  return withReason(
+    { nextAction: 'fallback', confidence: top.score, recommendation: null, clarification: null },
+    fallbackReason,
+  );
 }
 
-export function shouldFinalize(top: SopCandidate, gap: number, clarification: ClarificationQuestion | null): boolean {
+export function shouldFinalize(
+  top: SopCandidate,
+  gap: number,
+  clarification: ClarificationQuestion | null,
+  clarificationUsable = isClarificationUsable(clarification),
+): boolean {
   const strongEnough =
     top.score >= DECISION_RULES.strongScore &&
     gap >= DECISION_RULES.strongGap &&
@@ -79,7 +131,7 @@ export function shouldFinalize(top: SopCandidate, gap: number, clarification: Cl
     top.missingScenarios.length === 0;
 
   const goodEnoughWithoutMoreQuestion =
-    !clarification &&
+    !clarificationUsable &&
     top.score >= DECISION_RULES.relaxedScore &&
     gap >= DECISION_RULES.relaxedGap &&
     top.conflictScenarios.length === 0;
@@ -109,4 +161,42 @@ export function rankByConflictPreference(candidates: SopCandidate[]): SopCandida
 
 function round(value: number): number {
   return clamp(Math.round(value * 100) / 100, 0, 1);
+}
+
+function isClarificationUsable(
+  clarification: ClarificationQuestion | null,
+  clarifyRoundsUsed = 0,
+  clarifyBudget = Number.POSITIVE_INFINITY,
+): boolean {
+  if (!clarification) {
+    return false;
+  }
+
+  if (clarifyRoundsUsed >= clarifyBudget) {
+    return false;
+  }
+
+  const optionCount = clarification.optionCount || clarification.options.length;
+  if (optionCount < DECISION_RULES.clarificationMinOptions || optionCount > DECISION_RULES.clarificationMaxOptions) {
+    return false;
+  }
+
+  const infoGainScore = Number.isFinite(clarification.infoGainScore) ? clarification.infoGainScore : 1;
+  return infoGainScore >= DECISION_RULES.clarificationMinInfoGain;
+}
+
+function shouldDirectFinalizeForNoScenarioSop(top: SopCandidate): boolean {
+  return top.conflictScenarios.length === 0 && top.requiredScenarios.length === 0 && top.missingScenarios.length === 0;
+}
+
+function withReason(
+  result: Omit<DecisionResult, 'reasonCode' | 'reasonCodes'>,
+  reasonCode: DecisionReasonCode,
+  reasonCodes?: DecisionReasonCode[],
+): DecisionResult {
+  return {
+    ...result,
+    reasonCode,
+    reasonCodes: reasonCodes ?? [reasonCode],
+  };
 }

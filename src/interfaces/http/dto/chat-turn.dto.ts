@@ -14,7 +14,7 @@ export class ChatTurnDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(['classic', 'tool_agent'])
+  @IsIn(['classic', 'tool_agent', 'knowledge_graph'])
   workflowMode?: WorkflowMode;
 }
 
@@ -32,6 +32,6 @@ export class V2TurnBodyDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(['classic', 'tool_agent'])
+  @IsIn(['classic', 'tool_agent', 'knowledge_graph'])
   workflowMode?: WorkflowMode;
 }

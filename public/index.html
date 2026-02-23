@@ -12,7 +12,7 @@
 
     <div class="app">
       <header class="topbar">
-        <div>
+        <div class="topbar-heading">
           <h1>SOP Matcher Console</h1>
           <p>排障对话与 LLM 决策可视化</p>
         </div>
@@ -34,19 +34,28 @@
       <main class="layout">
         <section class="panel chat-panel">
           <div class="panel-title-row">
-            <h2>对话</h2>
+            <div>
+              <h2>对话</h2>
+              <p class="panel-subtitle">输入真实用户问题，观察每一轮追问与推荐回复</p>
+            </div>
             <span id="turnCount">0 轮</span>
           </div>
           <div id="messages" class="messages"></div>
           <form id="composer" class="composer">
-            <textarea id="messageInput" rows="2" placeholder="请输入你的排障问题，例如：我的相机有通知但是没有声音"></textarea>
+            <div class="composer-input-wrap">
+              <textarea id="messageInput" rows="2" placeholder="请输入你的排障问题，例如：我的相机有通知但是没有声音"></textarea>
+              <div class="composer-hint">Enter 发送 · Shift+Enter 换行</div>
+            </div>
             <button id="sendBtn" type="submit">发送</button>
           </form>
         </section>
 
         <section class="panel decision-panel">
           <div class="panel-title-row">
-            <h2>LLM 决策轨迹</h2>
+            <div>
+              <h2>LLM 决策轨迹</h2>
+              <p class="panel-subtitle">展示意图识别、候选 SOP、待澄清问题与最终推荐</p>
+            </div>
             <span id="decisionCount">0 条</span>
           </div>
           <div id="decisions" class="decisions"></div>

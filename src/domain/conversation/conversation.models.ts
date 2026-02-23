@@ -12,6 +12,24 @@ export type PendingQuestion = {
   askedAt: string;
 };
 
+export type ConversationIntentType =
+  | 'troubleshoot'
+  | 'onboarding'
+  | 'meta'
+  | 'greeting'
+  | 'small_talk'
+  | 'other';
+
+export type ConversationProposedAction = 'guide' | 'collect_info' | 'continue_troubleshoot';
+
+export type ConversationPlanResult = {
+  intentType: ConversationIntentType;
+  proposedAction: ConversationProposedAction;
+  confidence: number;
+  replyDraft: string;
+  evidence: string[];
+};
+
 export type ConversationSessionState = {
   sessionId: string;
   conversation: ConversationTurn[];
@@ -44,12 +62,21 @@ export function appendAssistantTurn(
   return [...state.conversation, turn];
 }
 
-export function formatScenarioQuestion(scenarioName: string, options: string[]): string {
+export function formatScenarioQuestion(
+  scenarioName: string,
+  options: string[],
+  input?: { includeIntroduction?: boolean },
+): string {
   const optionLines = options.map((option, idx) => `${idx + 1}. ${option}`).join('\n');
+  const includeIntroduction = input?.includeIntroduction ?? true;
 
-  return [
-    `我是 Reolink 技术支持工程师。为了精准定位问题，请确认：${scenarioName}。`,
+  const lines = [
+    includeIntroduction ? '我是 Reolink 技术支持工程师。' : '',
+    '收到，我先确认一个关键信息，这样能更快定位。',
+    `请确认：${scenarioName}`,
     optionLines,
-    '请直接回复选项内容，或回复序号。',
-  ].join('\n');
+    '回复选项文字或序号即可。',
+  ];
+
+  return lines.filter(Boolean).join('\n');
 }

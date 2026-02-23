@@ -50,6 +50,18 @@ export const ToolAgentWorkflowAnnotation = Annotation.Root({
   done: Annotation<boolean>({ reducer: (_x, y) => y, default: () => false }),
   finalRecommendation: Annotation<SopWorkflowState['finalRecommendation']>({ reducer: (_x, y) => y, default: () => null }),
   confidence: Annotation<number>({ reducer: (_x, y) => y, default: () => 0 }),
+  sessionFacts: Annotation<SopWorkflowState['sessionFacts']>({
+    reducer: (_x, y) => y,
+    default: () => ({ deviceType: null, persistentScenarios: {} }),
+  }),
+  extractedFacts: Annotation<SopWorkflowState['extractedFacts']>({
+    reducer: (_x, y) => y,
+    default: () => ({ deviceType: null, deviceTypeConfidence: 0, symptoms: [], errorMessages: [], scenarioFacts: [] }),
+  }),
+  routingMetadata: Annotation<SopWorkflowState['routingMetadata']>({
+    reducer: (_x, y) => y,
+    default: () => ({ candidateSetSize: 0, deviceTypeDistribution: {} }),
+  }),
   plannedTools: Annotation<ToolAgentToolName[]>({ reducer: (_x, y) => y, default: () => [] }),
   toolExecutionLog: Annotation<ToolAgentToolName[]>({ reducer: (_x, y) => y, default: () => [] }),
 });

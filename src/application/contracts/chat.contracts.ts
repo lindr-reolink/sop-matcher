@@ -1,6 +1,7 @@
 import { PendingQuestion } from '../../domain/conversation/conversation.models';
 import { KnowledgeSummary } from '../../domain/knowledge/knowledge.models';
 import { FinalRecommendation, NextAction } from '../../domain/matching/matching.models';
+import { DecisionReasonCode, InputClass, MissReasonCode } from '../../domain/ops/ops.models';
 import { WorkflowMode } from '../workflow/workflow-mode';
 
 export type TurnCommand = {
@@ -40,6 +41,20 @@ export type TurnResult = {
     confidence: number;
     reasoning: string[];
     topCandidates: TurnTopCandidate[];
+    reasonCode?: DecisionReasonCode;
+    reasonCodes?: DecisionReasonCode[];
+  };
+  routing?: {
+    inputClass?: InputClass;
+    deviceType?: string | null;
+    clarifyRoundsUsed?: number;
+    clarifyBudget?: number;
+    intentGatePassed?: boolean | null;
+  };
+  audit?: {
+    eventId?: string;
+    missCandidate?: boolean;
+    missReasonCodes?: MissReasonCode[];
   };
   meta: {
     version: 'v2';

@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import {
+  ConversationPlannerInput,
+  ConversationPlannerPort,
   IntentInferenceInput,
   IntentInferencePort,
   IntentInferenceResult,
@@ -8,12 +10,21 @@ import {
   ScenarioAnswerResult,
   ScenarioFactExtractionPort,
   ScenarioFactMatch,
+  StructuredFactExtractionInput,
+  StructuredFactExtractionPort,
+  StructuredFactExtractionResult,
 } from '../../application/ports/llm.ports';
+import { ConversationPlanResult } from '../../domain/conversation/conversation.models';
 import { MinimaxService } from '../../llm/minimax.service';
 
 @Injectable()
 export class MinimaxLlmAdapter
-  implements IntentInferencePort, ScenarioFactExtractionPort, ScenarioAnswerClassifierPort
+  implements
+    IntentInferencePort,
+    ScenarioFactExtractionPort,
+    ScenarioAnswerClassifierPort,
+    StructuredFactExtractionPort,
+    ConversationPlannerPort
 {
   constructor(@Inject(MinimaxService) private readonly minimaxService: MinimaxService) {}
 
@@ -26,6 +37,7 @@ export class MinimaxLlmAdapter
       recentConversation: input.recentConversation,
       answeredScenarios: input.answeredScenarios,
       goalOptions: input.goalOptions,
+      ...(input.goalOptionHints ? { goalOptionHints: input.goalOptionHints } : {}),
     });
   }
 
@@ -70,6 +82,31 @@ export class MinimaxLlmAdapter
       scenarioName: input.scenarioName,
       options: input.options,
       userAnswer: input.userAnswer,
+    });
+  }
+
+  extractStructuredFacts(input: StructuredFactExtractionInput): Promise<StructuredFactExtractionResult> {
+    return this.minimaxService.extractStructuredFacts({
+      trace: input.trace,
+      sessionId: input.sessionId,
+      traceId: input.traceId,
+      userMessage: input.userMessage,
+      recentConversation: input.recentConversation,
+      knownDeviceTypes: input.knownDeviceTypes,
+      scenarioDimensions: input.scenarioDimensions,
+    });
+  }
+
+  planConversationTurn(input: ConversationPlannerInput): Promise<ConversationPlanResult> {
+    return this.minimaxService.planConversationTurn({
+      trace: input.trace,
+      sessionId: input.sessionId,
+      traceId: input.traceId,
+      userMessage: input.userMessage,
+      recentConversation: input.recentConversation,
+      answeredScenarios: input.answeredScenarios,
+      topGoalHint: input.topGoalHint,
+      hasPendingQuestion: input.hasPendingQuestion,
     });
   }
 }

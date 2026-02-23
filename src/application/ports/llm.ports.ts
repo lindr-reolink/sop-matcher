@@ -1,3 +1,5 @@
+import { ConversationPlanResult } from '../../domain/conversation/conversation.models';
+
 export type IntentInferenceInput = {
   trace: unknown;
   sessionId: string;
@@ -6,6 +8,7 @@ export type IntentInferenceInput = {
   recentConversation: string;
   answeredScenarios: Record<string, string>;
   goalOptions: string[];
+  goalOptionHints?: Array<{ goal: string; positiveCues: string[]; negativeCues: string[] }>;
 };
 
 export type IntentInferenceResult = {
@@ -62,4 +65,41 @@ export interface ScenarioAnswerClassifierPort {
     options: string[];
     userAnswer: string;
   }): Promise<ScenarioAnswerResult>;
+}
+
+export type StructuredFactExtractionInput = {
+  trace: unknown;
+  sessionId: string;
+  traceId: string;
+  userMessage: string;
+  recentConversation: string;
+  knownDeviceTypes: string[];
+  scenarioDimensions: Array<{ dimensionName: string; possibleValues: string[] }>;
+};
+
+export type StructuredFactExtractionResult = {
+  deviceType: string | null;
+  deviceTypeConfidence: number;
+  symptoms: string[];
+  errorMessages: string[];
+  scenarioFacts: Array<{ scenarioName: string; selectedValue: string; confidence: number; evidence: string }>;
+};
+
+export interface StructuredFactExtractionPort {
+  extractStructuredFacts(input: StructuredFactExtractionInput): Promise<StructuredFactExtractionResult>;
+}
+
+export type ConversationPlannerInput = {
+  trace: unknown;
+  sessionId: string;
+  traceId: string;
+  userMessage: string;
+  recentConversation: string;
+  answeredScenarios: Record<string, string>;
+  topGoalHint: string;
+  hasPendingQuestion: boolean;
+};
+
+export interface ConversationPlannerPort {
+  planConversationTurn(input: ConversationPlannerInput): Promise<ConversationPlanResult>;
 }
