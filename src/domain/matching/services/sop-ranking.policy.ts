@@ -3,7 +3,7 @@ import { clamp } from '../../../shared/kernel/value-objects';
 import { ClarificationQuestion, GoalCandidate, SopCandidate } from '../matching.models';
 
 export function rankGoals(snapshot: KnowledgeSnapshot, query: string, topK = 8): GoalCandidate[] {
-  const cleaned = normalize(query);
+  const cleaned = normalize(expandGoalRankingQuery(query));
 
   return snapshot.goals
     .map((goal) => ({
@@ -14,6 +14,31 @@ export function rankGoals(snapshot: KnowledgeSnapshot, query: string, topK = 8):
     .slice(0, topK);
 }
 
+function expandGoalRankingQuery(query: string): string {
+  const raw = String(query ?? '');
+  const lower = raw.toLowerCase();
+  const expansions: string[] = [];
+
+  // Startup / power-on aliases: avoid misrouting "can't start" to generic connection goals.
+  const startupLike =
+    /\bcant\s*start/i.test(lower) ||
+    /\bcan't\s*start/i.test(lower) ||
+    /\bcannot\s*start/i.test(lower) ||
+    /\bwon'?t\s*start/i.test(lower) ||
+    /\bnot\s*start(?:ing)?\b/i.test(lower) ||
+    /\bcant\s*starting/i.test(lower) ||
+    /\bpower\s*on\b/i.test(lower) ||
+    /\bwon'?t\s*power\s*on\b/i.test(lower) ||
+    /\bno\s*power\b/i.test(lower) ||
+    /\bnot\s*turn(?:ing)?\s*on\b/i.test(lower);
+
+  if (startupLike) {
+    expansions.push('不能开机', '无法开机', '无法启动', '开不了机', 'power on failure');
+  }
+
+  return expansions.length > 0 ? `${raw} ${expansions.join(' ')}` : raw;
+}
+
 export function boostGoalCandidates(
   snapshot: KnowledgeSnapshot,
   goalCandidates: GoalCandidate[],
@@ -21,13 +46,14 @@ export function boostGoalCandidates(
   goalHintConfidence: number,
   topK = 8,
 ): GoalCandidate[] {
-  if (!goalHint || !snapshot.goals.includes(goalHint)) {
+  const normalizedConfidence = clamp(goalHintConfidence, 0, 1);
+  if (!goalHint || !snapshot.goals.includes(goalHint) || normalizedConfidence < 0.55) {
     return goalCandidates.slice(0, topK);
   }
 
   const map = new Map(goalCandidates.map((item) => [item.goal, item.score]));
-  const baseline = map.get(goalHint) ?? Math.max(goalCandidates[0]?.score ?? 0.25, 0.25);
-  const boosted = clamp(baseline + clamp(goalHintConfidence, 0, 1) * 0.4 + 0.12, 0, 1);
+  const baseline = map.get(goalHint) ?? 0;
+  const boosted = clamp(Math.max(baseline, normalizedConfidence), 0, 1);
   map.set(goalHint, boosted);
 
   const reranked = Array.from(map.entries())

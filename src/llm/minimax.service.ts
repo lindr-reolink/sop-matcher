@@ -1,6 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
+import { ConversationPlanResult } from '../domain/conversation/conversation.models';
 import { LangfuseService } from '../observability/langfuse.service';
 
 export type ChatMessage = {
@@ -46,6 +49,8 @@ export class MinimaxService {
   private readonly style: 'openai' | 'minimax' | 'anthropic';
   private readonly timeoutMs: number;
   private readonly maxRetries: number;
+  private readonly promptTemplateDir = resolve(process.cwd(), 'docs', 'prompts', 'minimax');
+  private readonly promptTemplateCache = new Map<string, string>();
 
   constructor(
     @Inject(ConfigService) private readonly configService: ConfigService,
@@ -79,30 +84,16 @@ export class MinimaxService {
     const messages: ChatMessage[] = [
       {
         role: 'system',
-        content:
-          [
-            '你是资深 Reolink 排障专家，负责把用户问题映射到 SOP 目标。',
-            '你的输出会被程序解析，必须输出严格 JSON，不得有多余文字。',
-            '输出格式:',
-            '{"core_intent":"","confidence":0-1,"goal_hint":"","goal_confidence":0-1,"evidence":["..."]}',
-            '规则:',
-            '1) core_intent 必须是“故障现象+可能根因”风格，避免空泛描述。',
-            '2) goal_hint 必须逐字复制自候选目标列表；不确定时必须输出空字符串。',
-            '3) evidence 最多 3 条，每条都要能回溯到用户输入或历史对话，不要脑补。',
-            '4) 置信度校准：明确直述=0.8~0.95，间接推断=0.5~0.79，信息不足=0.2~0.49。',
-            '5) 只有在证据充分且无明显歧义时，confidence 才可 >=0.9。',
-          ].join('\n'),
+        content: this.renderPromptTemplate('infer-core-intent.system.md'),
       },
       {
         role: 'user',
-        content: [
-          `用户最新输入: ${input.userMessage}`,
-          `历史对话: ${input.recentConversation || '无'}`,
-          `已确认场景: ${answered || '无'}`,
-          '候选目标列表:',
-          goalOptionsText || '无',
-          '请按格式输出 core_intent、goal_hint 与证据；若无法确定 goal_hint，返回空字符串。',
-        ].join('\n'),
+        content: this.renderPromptTemplate('infer-core-intent.user.md', {
+          userMessage: input.userMessage,
+          recentConversation: input.recentConversation || '无',
+          answeredScenarios: answered || '无',
+          goalOptionsText: goalOptionsText || '无',
+        }),
       },
     ];
 
@@ -130,7 +121,7 @@ export class MinimaxService {
         coreIntent: String(parsed?.core_intent ?? input.userMessage).trim(),
         intentConfidence: clampNumber(parsed?.confidence, 0.5, 0, 1),
         goalHint,
-        goalHintConfidence: goalHint ? clampNumber(parsed?.goal_confidence, 0.55, 0, 1) : 0,
+        goalHintConfidence: goalHint ? clampNumber(parsed?.goal_confidence, 0, 0, 1) : 0,
         evidence: normalizeEvidence(parsed?.evidence),
       };
 
@@ -182,30 +173,16 @@ export class MinimaxService {
     const messages: ChatMessage[] = [
       {
         role: 'system',
-        content: [
-          '你是 Reolink 场景事实抽取器。',
-          '任务：根据用户事实，在给定的 SOP 场景目录中抽取可命中的 scenario_name + selected_value。',
-          '你必须严格输出 JSON，不要输出任何额外文字。',
-          '输出格式:',
-          '{"matches":[{"scenario_name":"","selected_value":"","confidence":0-1,"evidence":""}]}',
-          '规则:',
-          '1) scenario_name 与 selected_value 必须同时来自给定目录中的合法组合。',
-          '2) 同一个 scenario_name 最多输出 1 条；若同一场景冲突或不确定，必须不输出该场景。',
-          '3) 仅抽取“用户明确表达”的事实，禁止根据常识补全。',
-          '4) confidence 校准：原文直述=0.8~0.95；弱指代=0.6~0.79；不清晰则不要输出。',
-          '5) evidence 是一句可回溯事实摘要，最多 20 字。',
-        ].join('\n'),
+        content: this.renderPromptTemplate('extract-scenario-facts.system.md'),
       },
       {
         role: 'user',
-        content: [
-          `用户最新输入: ${input.userMessage}`,
-          `历史对话: ${input.recentConversation || '无'}`,
-          `已确认场景: ${answered || '无'}`,
-          '候选场景目录（请在此范围内匹配）:',
-          catalogText,
-          '请仅输出高确定性 matches，宁缺毋滥。',
-        ].join('\n'),
+        content: this.renderPromptTemplate('extract-scenario-facts.user.md', {
+          userMessage: input.userMessage,
+          recentConversation: input.recentConversation || '无',
+          answeredScenarios: answered || '无',
+          scenarioCatalog: catalogText,
+        }),
       },
     ];
 
@@ -276,19 +253,15 @@ export class MinimaxService {
     const messages: ChatMessage[] = [
       {
         role: 'system',
-        content:
-          [
-            '你是 Reolink 排障场景分类器。',
-            '输出严格JSON: {"selected_option":"", "confidence":0-1, "reason":""}.',
-            'selected_option 必须来自候选选项，无法判断时输出空字符串。',
-            '优先利用用户给出的明确事实，不要过度猜测。',
-            '如果用户回答与多个选项都可能匹配，返回空字符串并降低 confidence。',
-            'confidence 校准：明确命中=0.8~0.95，模糊命中=0.5~0.79，无法判断<=0.3。',
-          ].join('\n'),
+        content: this.renderPromptTemplate('classify-scenario-answer.system.md'),
       },
       {
         role: 'user',
-        content: `场景名: ${input.scenarioName}\n候选选项: ${input.options.join(' | ')}\n用户回答: ${input.userAnswer}`,
+        content: this.renderPromptTemplate('classify-scenario-answer.user.md', {
+          scenarioName: input.scenarioName,
+          optionsText: input.options.join(' | '),
+          userAnswer: input.userAnswer,
+        }),
       },
     ];
 
@@ -343,6 +316,186 @@ export class MinimaxService {
     }
   }
 
+  async planConversationTurn(input: {
+    trace: any;
+    sessionId: string;
+    traceId: string;
+    userMessage: string;
+    recentConversation: string;
+    answeredScenarios: Record<string, string>;
+    topGoalHint: string;
+    hasPendingQuestion: boolean;
+  }): Promise<ConversationPlanResult> {
+    const beginAt = Date.now();
+    const answered = Object.entries(input.answeredScenarios)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join('; ');
+
+    const messages: ChatMessage[] = [
+      {
+        role: 'system',
+        content: this.renderPromptTemplate('plan-conversation-turn.system.md'),
+      },
+      {
+        role: 'user',
+        content: this.renderPromptTemplate('plan-conversation-turn.user.md', {
+          userMessage: input.userMessage,
+          recentConversation: input.recentConversation || '无',
+          answeredScenarios: answered || '无',
+          topGoalHint: input.topGoalHint || '无',
+          hasPendingQuestion: input.hasPendingQuestion ? '是' : '否',
+        }),
+      },
+    ];
+
+    const span = this.langfuseService.startSpan(input.trace, 'minimax.plan_conversation_turn', {
+      userMessage: input.userMessage,
+      hasPendingQuestion: input.hasPendingQuestion,
+    });
+    this.logger.log(
+      `[llm:planner:start] session=${input.sessionId} trace=${input.traceId} pending=${input.hasPendingQuestion}`,
+    );
+
+    try {
+      if (!this.apiKey) {
+        const fallback = buildHeuristicConversationPlan(input.userMessage);
+        this.langfuseService.endSpan(span, { fallback: true, result: fallback });
+        return fallback;
+      }
+
+      const responseText = await this.invokeChat(messages, 0.1);
+      const parsed = safeJsonParse(responseText);
+      const normalized = normalizeConversationPlan(parsed);
+
+      this.langfuseService.endSpan(span, normalized);
+      this.logger.log(
+        `[llm:planner:ok] session=${input.sessionId} trace=${input.traceId} durationMs=${Date.now() - beginAt} intent=${normalized.intentType} action=${normalized.proposedAction} confidence=${normalized.confidence.toFixed(3)}`,
+      );
+      return normalized;
+    } catch (error) {
+      this.logger.warn(
+        `[llm:planner:fail] session=${input.sessionId} trace=${input.traceId} durationMs=${Date.now() - beginAt} error=${(error as Error).message}`,
+      );
+      const fallback = buildHeuristicConversationPlan(input.userMessage);
+      this.langfuseService.endSpan(span, { error: (error as Error).message, fallback });
+      return fallback;
+    }
+  }
+
+  async extractStructuredFacts(input: {
+    trace: any;
+    sessionId: string;
+    traceId: string;
+    userMessage: string;
+    recentConversation: string;
+    knownDeviceTypes: string[];
+    scenarioDimensions: Array<{ dimensionName: string; possibleValues: string[] }>;
+  }): Promise<{
+    deviceType: string | null;
+    deviceTypeConfidence: number;
+    symptoms: string[];
+    errorMessages: string[];
+    scenarioFacts: Array<{ scenarioName: string; selectedValue: string; confidence: number; evidence: string }>;
+  }> {
+    const beginAt = Date.now();
+
+    const deviceTypeList = input.knownDeviceTypes.join(', ');
+    const dimText = input.scenarioDimensions
+      .slice(0, 60)
+      .map((d, i) => `${i + 1}. ${d.dimensionName}: [${d.possibleValues.join(' | ')}]`)
+      .join('\n');
+
+    const messages: ChatMessage[] = [
+      {
+        role: 'system',
+        content: this.renderPromptTemplate('extract-structured-facts.system.md', {
+          deviceTypeList: deviceTypeList || '无',
+        }),
+      },
+      {
+        role: 'user',
+        content: this.renderPromptTemplate('extract-structured-facts.user.md', {
+          userMessage: input.userMessage,
+          recentConversation: input.recentConversation || '无',
+          scenarioDimensions: dimText || '无',
+        }),
+      },
+    ];
+
+    const span = this.langfuseService.startSpan(input.trace, 'minimax.extract_structured_facts', {
+      dimensionCount: input.scenarioDimensions.length,
+    });
+    this.logger.log(
+      `[llm:structured_facts:start] session=${input.sessionId} trace=${input.traceId} dims=${input.scenarioDimensions.length}`,
+    );
+
+    const emptyResult = {
+      deviceType: null,
+      deviceTypeConfidence: 0,
+      symptoms: [],
+      errorMessages: [],
+      scenarioFacts: [],
+    };
+
+    try {
+      if (!this.apiKey) {
+        this.langfuseService.endSpan(span, { fallback: true });
+        return emptyResult;
+      }
+
+      const responseText = await this.invokeChat(messages, 0);
+      const parsed = safeJsonParse(responseText);
+
+      const deviceType = input.knownDeviceTypes.includes(parsed?.device_type) ? parsed.device_type : null;
+      const deviceTypeConfidence = deviceType ? clampNumber(parsed?.device_type_confidence, 0.7, 0, 1) : 0;
+
+      const symptoms = Array.isArray(parsed?.symptoms)
+        ? parsed.symptoms.map((s: any) => String(s).trim()).filter(Boolean).slice(0, 3)
+        : [];
+
+      const errorMessages = Array.isArray(parsed?.error_messages)
+        ? parsed.error_messages.map((s: any) => String(s).trim()).filter(Boolean).slice(0, 3)
+        : [];
+
+      const rawFacts = Array.isArray(parsed?.scenario_facts) ? parsed.scenario_facts : [];
+      const scenarioFacts = rawFacts
+        .map((item: any) => {
+          const scenarioName = String(item?.scenario_name ?? '').trim();
+          const selectedValue = String(item?.selected_value ?? '').trim();
+          if (!scenarioName || !selectedValue) return null;
+
+          // Validate against provided dimensions
+          const dim = input.scenarioDimensions.find((d) => d.dimensionName === scenarioName);
+          if (!dim) return null;
+          const matchedValue = dim.possibleValues.find(
+            (v) => v === selectedValue || normalizeText(v) === normalizeText(selectedValue),
+          );
+          if (!matchedValue) return null;
+
+          return {
+            scenarioName,
+            selectedValue: matchedValue,
+            confidence: clampNumber(item?.confidence, 0.65, 0, 1),
+            evidence: String(item?.evidence ?? '').slice(0, 50),
+          };
+        })
+        .filter(Boolean) as Array<{ scenarioName: string; selectedValue: string; confidence: number; evidence: string }>;
+
+      const result = { deviceType, deviceTypeConfidence, symptoms, errorMessages, scenarioFacts };
+      this.langfuseService.endSpan(span, result);
+      this.logger.log(
+        `[llm:structured_facts:ok] session=${input.sessionId} trace=${input.traceId} durationMs=${Date.now() - beginAt} deviceType=${deviceType ?? 'null'} facts=${scenarioFacts.length}`,
+      );
+      return result;
+    } catch (error) {
+      this.logger.warn(
+        `[llm:structured_facts:fail] session=${input.sessionId} trace=${input.traceId} durationMs=${Date.now() - beginAt} error=${(error as Error).message}`,
+      );
+      this.langfuseService.endSpan(span, { error: (error as Error).message });
+      return emptyResult;
+    }
+  }
+
   private async invokeChat(messages: ChatMessage[], temperature: number): Promise<string> {
     let lastError: Error | null = null;
 
@@ -383,6 +536,51 @@ export class MinimaxService {
     }
 
     throw lastError ?? new Error('MiniMax request failed unexpectedly');
+  }
+
+  private loadPromptTemplate(templateName: string): string {
+    const cached = this.promptTemplateCache.get(templateName);
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    const filePath = join(this.promptTemplateDir, templateName);
+    try {
+      const loaded = readFileSync(filePath, 'utf8').trim();
+      this.promptTemplateCache.set(templateName, loaded);
+      return loaded;
+    } catch (error) {
+      this.logger.error(
+        `[prompt:load:fail] template=${templateName} path=${filePath} error=${(error as Error).message}`,
+      );
+      this.promptTemplateCache.set(templateName, '');
+      return '';
+    }
+  }
+
+  private renderPromptTemplate(templateName: string, variables: Record<string, string> = {}): string {
+    const template = this.loadPromptTemplate(templateName);
+    if (!template) {
+      return '';
+    }
+
+    const missingKeys = new Set<string>();
+    const rendered = template.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (_, key) => {
+      const value = variables[key];
+      if (value === undefined) {
+        missingKeys.add(key);
+        return '';
+      }
+      return value;
+    });
+
+    if (missingKeys.size > 0) {
+      this.logger.warn(
+        `[prompt:render:missing_vars] template=${templateName} keys=${Array.from(missingKeys).join(',')}`,
+      );
+    }
+
+    return rendered;
   }
 
   private async callOpenAICompatible(
@@ -710,8 +908,12 @@ function normalizeGoalHint(value: string, options: string[]): string {
     return exact;
   }
 
-  const fuzzy = pickBestByTextOverlap(cleaned, options);
-  return fuzzy ?? '';
+  const normalized = normalizeText(cleaned);
+  if (!normalized) {
+    return '';
+  }
+
+  return options.find((option) => normalizeText(option) === normalized) ?? '';
 }
 
 function normalizeEvidence(raw: unknown): string[] {
@@ -725,6 +927,106 @@ function normalizeEvidence(raw: unknown): string[] {
     .slice(0, 3);
 
   return normalized.length > 0 ? normalized : ['模型未返回 evidence，使用默认证据'];
+}
+
+function normalizeConversationPlan(raw: any): ConversationPlanResult {
+  const intentType = normalizeConversationIntentType(String(raw?.intent_type ?? 'troubleshoot'));
+  const proposedAction = normalizeConversationAction(
+    String(raw?.proposed_action ?? (intentType === 'troubleshoot' ? 'collect_info' : 'guide')),
+  );
+  const confidence = clampNumber(raw?.confidence, proposedAction === 'guide' ? 0.75 : 0.58, 0, 1);
+  const replyDraft = String(raw?.reply_draft ?? '').trim();
+  const evidence = normalizeEvidence(raw?.evidence);
+
+  if (!replyDraft && proposedAction === 'guide') {
+    return {
+      intentType,
+      proposedAction,
+      confidence,
+      replyDraft: buildOnboardingGuideDraft(),
+      evidence,
+    };
+  }
+
+  return { intentType, proposedAction, confidence, replyDraft, evidence };
+}
+
+function normalizeConversationIntentType(raw: string): ConversationPlanResult['intentType'] {
+  const normalized = normalizeText(raw);
+  switch (normalized) {
+    case 'onboarding':
+      return 'onboarding';
+    case 'meta':
+      return 'meta';
+    case 'greeting':
+      return 'greeting';
+    case 'smalltalk':
+    case 'small_talk':
+      return 'small_talk';
+    case 'troubleshoot':
+      return 'troubleshoot';
+    default:
+      return 'other';
+  }
+}
+
+function normalizeConversationAction(raw: string): ConversationPlanResult['proposedAction'] {
+  const normalized = normalizeText(raw);
+  if (normalized === 'guide') {
+    return 'guide';
+  }
+  if (normalized === 'continuetroubleshoot') {
+    return 'continue_troubleshoot';
+  }
+  return 'collect_info';
+}
+
+function buildHeuristicConversationPlan(userMessage: string): ConversationPlanResult {
+  const normalized = normalizeText(userMessage);
+
+  const onboardingKeywords = [
+    '你是谁',
+    '你能做什么',
+    '你可以做什么',
+    '怎么提问',
+    '如何提问',
+    '怎么问',
+    '如何描述问题',
+    'help',
+    'whoareyou',
+    'whatcanyoudo',
+    'howtoask',
+  ];
+
+  const greetingKeywords = ['你好', '您好', 'hello', 'hi'];
+  const isOnboarding = onboardingKeywords.some((keyword) => normalized.includes(keyword));
+  const isGreeting = greetingKeywords.some((keyword) => normalized.includes(keyword));
+
+  if (isOnboarding || isGreeting) {
+    return {
+      intentType: isOnboarding ? 'onboarding' : 'greeting',
+      proposedAction: 'guide',
+      confidence: isOnboarding ? 0.92 : 0.78,
+      replyDraft: buildOnboardingGuideDraft(),
+      evidence: ['使用关键词规则回退判定'],
+    };
+  }
+
+  return {
+    intentType: 'troubleshoot',
+    proposedAction: 'collect_info',
+    confidence: 0.55,
+    replyDraft: '',
+    evidence: ['默认排障主线回退判定'],
+  };
+}
+
+function buildOnboardingGuideDraft(): string {
+  try {
+    return readFileSync(resolve(process.cwd(), 'docs', 'prompts', 'minimax', 'onboarding-guide.reply.md'), 'utf8').trim();
+  } catch {
+    return '我是 Reolink 智能排障助手，请描述你的设备型号、供电方式和具体故障现象。';
+  }
 }
 
 function pickBestByTextOverlap(text: string, options: string[]): string | null {

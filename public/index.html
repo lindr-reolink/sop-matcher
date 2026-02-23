@@ -17,12 +17,14 @@
           <p>排障对话与 LLM 决策可视化</p>
         </div>
         <div class="session-controls">
+          <a class="link-btn" href="/backtest.html">批量回测</a>
           <label for="sessionId">Session</label>
           <input id="sessionId" type="text" />
           <label for="workflowMode">Workflow</label>
           <select id="workflowMode">
             <option value="classic">Classic</option>
             <option value="tool_agent">Tool Agent</option>
+            <option value="knowledge_graph">Knowledge Graph</option>
           </select>
           <button id="newSessionBtn" type="button">新会话</button>
           <div class="health" id="healthBadge">检查中</div>

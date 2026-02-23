@@ -2,10 +2,15 @@ import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { appendAssistantTurn, formatScenarioQuestion } from '../../domain/conversation/conversation.models';
+import {
+  buildCustomerFacingRecommendationResponse,
+  decideFallbackResponse,
+} from '../../domain/conversation/services/conversation-policy';
 import { SopConfig } from '../../domain/knowledge/knowledge.models';
 import { DECISION_RULES, decideNextAction } from '../../domain/matching/services/decision-policy';
 import { KnowledgeRepository } from '../ports/knowledge.repository.port';
 import {
+  ConversationPlannerPort,
   IntentInferencePort,
   ScenarioAnswerClassifierPort,
   ScenarioCatalogItem,
@@ -38,6 +43,18 @@ const WorkflowAnnotation = Annotation.Root({
   done: Annotation<boolean>({ reducer: (_x, y) => y, default: () => false }),
   finalRecommendation: Annotation<SopWorkflowState['finalRecommendation']>({ reducer: (_x, y) => y, default: () => null }),
   confidence: Annotation<number>({ reducer: (_x, y) => y, default: () => 0 }),
+  sessionFacts: Annotation<SopWorkflowState['sessionFacts']>({
+    reducer: (_x, y) => y,
+    default: () => ({ deviceType: null, persistentScenarios: {} }),
+  }),
+  extractedFacts: Annotation<SopWorkflowState['extractedFacts']>({
+    reducer: (_x, y) => y,
+    default: () => ({ deviceType: null, deviceTypeConfidence: 0, symptoms: [], errorMessages: [], scenarioFacts: [] }),
+  }),
+  routingMetadata: Annotation<SopWorkflowState['routingMetadata']>({
+    reducer: (_x, y) => y,
+    default: () => ({ candidateSetSize: 0, deviceTypeDistribution: {} }),
+  }),
 });
 
 @Injectable()
@@ -51,6 +68,7 @@ export class SopTurnWorkflowEngine {
     private readonly scenarioFactExtractionPort: ScenarioFactExtractionPort,
     @Inject(TOKENS.ScenarioAnswerClassifierPort)
     private readonly scenarioAnswerClassifierPort: ScenarioAnswerClassifierPort,
+    @Inject(TOKENS.ConversationPlannerPort) private readonly conversationPlannerPort: ConversationPlannerPort,
     @Inject(TOKENS.ObservabilityPort) private readonly observabilityPort: ObservabilityPort,
   ) {
     this.app = this.buildGraph();
@@ -65,22 +83,14 @@ export class SopTurnWorkflowEngine {
       .addNode('appendUserMessage', this.appendUserMessageNode.bind(this))
       .addNode('resolvePendingScenario', this.resolvePendingScenarioNode.bind(this))
       .addNode('emitRetryPrompt', this.emitRetryPromptNode.bind(this))
-      .addNode('inferIntent', this.inferIntentNode.bind(this))
-      .addNode('retrieveCandidates', this.retrieveCandidatesNode.bind(this))
-      .addNode('decideNextStep', this.decideNextStepNode.bind(this))
-      .addNode('askClarification', this.askClarificationNode.bind(this))
-      .addNode('finalizeRecommendation', this.finalizeRecommendationNode.bind(this))
-      .addNode('fallbackResponse', this.fallbackResponseNode.bind(this))
+      .addNode('executeClassicPipeline', this.executeClassicPipelineNode.bind(this))
+      .addNode('emitAssistant', this.emitAssistantNode.bind(this))
       .addEdge(START, 'appendUserMessage')
       .addEdge('appendUserMessage', 'resolvePendingScenario')
       .addConditionalEdges('resolvePendingScenario', this.routeAfterPendingScenario.bind(this))
       .addEdge('emitRetryPrompt', END)
-      .addEdge('inferIntent', 'retrieveCandidates')
-      .addEdge('retrieveCandidates', 'decideNextStep')
-      .addConditionalEdges('decideNextStep', this.routeAfterDecision.bind(this))
-      .addEdge('askClarification', END)
-      .addEdge('finalizeRecommendation', END)
-      .addEdge('fallbackResponse', END)
+      .addEdge('executeClassicPipeline', 'emitAssistant')
+      .addEdge('emitAssistant', END)
       .compile();
   }
 
@@ -179,65 +189,73 @@ export class SopTurnWorkflowEngine {
     };
   }
 
-  private async inferIntentNode(state: SopWorkflowState) {
-    const span = this.observabilityPort.startSpan(state.trace, 'graph.infer_intent');
+  private async executeClassicPipelineNode(state: SopWorkflowState) {
+    const pipelineSpan = this.observabilityPort.startSpan(state.trace, 'graph.execute_classic_pipeline');
+    const recentConversation = buildRecentConversation(state.conversation, 6);
+    const recentUserFactsForIntent = buildRecentUserFacts(state.conversation, 4, '\n');
+    const confirmedScenarioFactsForIntent = buildScenarioFacts(state.answeredScenarios, ': ', '；');
 
+    let inferredIntent = state.inferredIntent;
+    let intentConfidence = state.intentConfidence;
+    let intentEvidence = state.intentEvidence;
+    let goalHint = state.goalHint;
+    let goalHintConfidence = state.goalHintConfidence;
+    const skipIntentInference = false;
+
+    const inferSpan = this.observabilityPort.startSpan(state.trace, 'graph.infer_intent');
     if (state.skipIntentInference && state.inferredIntent) {
-      this.observabilityPort.endSpan(span, {
+      this.observabilityPort.endSpan(inferSpan, {
         skipped: true,
         reason: 'slot_only_reply',
         inferredIntent: state.inferredIntent,
       });
-      return { skipIntentInference: false };
+    } else {
+      const goalOptionQuery = [state.userMessage, recentUserFactsForIntent, confirmedScenarioFactsForIntent]
+        .filter(Boolean)
+        .join(' ');
+      const { goalOptions, lexicalTopScore } = buildIntentGoalOptions(this.knowledgeRepository, goalOptionQuery);
+
+      const intent = await this.intentInferencePort.inferCoreIntent({
+        trace: state.trace,
+        sessionId: state.sessionId,
+        traceId: state.traceId,
+        userMessage: state.userMessage,
+        recentConversation,
+        answeredScenarios: state.answeredScenarios,
+        goalOptions,
+      });
+
+      inferredIntent = intent.coreIntent;
+      intentConfidence = intent.intentConfidence;
+      intentEvidence = intent.evidence;
+      goalHint = intent.goalHint;
+      goalHintConfidence = intent.goalHintConfidence;
+      this.observabilityPort.endSpan(inferSpan, {
+        ...intent,
+        intentGoalOptionsSize: goalOptions.length,
+        intentGoalTopScore: round(lexicalTopScore),
+      });
     }
 
-    const recentConversation = buildRecentConversation(state.conversation, 6);
-    const recentUserFacts = buildRecentUserFacts(state.conversation, 4, '\n');
-    const confirmedScenarioFacts = buildScenarioFacts(state.answeredScenarios, ': ', '；');
-
-    const goalOptionQuery = [state.userMessage, recentUserFacts, confirmedScenarioFacts].filter(Boolean).join(' ');
-    const goalOptions = this.knowledgeRepository
-      .rankGoals(goalOptionQuery, DECISION_RULES.intentGoalOptionsTopK)
-      .map((item) => item.goal);
-
-    const intent = await this.intentInferencePort.inferCoreIntent({
-      trace: state.trace,
-      sessionId: state.sessionId,
-      traceId: state.traceId,
-      userMessage: state.userMessage,
-      recentConversation,
-      answeredScenarios: state.answeredScenarios,
-      goalOptions,
-    });
-
-    this.observabilityPort.endSpan(span, intent);
-
-    return {
-      inferredIntent: intent.coreIntent,
-      intentConfidence: intent.intentConfidence,
-      intentEvidence: intent.evidence,
-      goalHint: intent.goalHint,
-      goalHintConfidence: intent.goalHintConfidence,
-      skipIntentInference: false,
-    };
-  }
-
-  private async retrieveCandidatesNode(state: SopWorkflowState) {
-    const span = this.observabilityPort.startSpan(state.trace, 'graph.retrieve_candidates');
-
-    const recentConversation = buildRecentConversation(state.conversation, 6);
-    const recentUserFacts = buildRecentUserFacts(state.conversation, 4, ' ');
-    const confirmedScenarioFacts = buildScenarioFacts(state.answeredScenarios, ' ', ' ');
-    const query = [state.userMessage, recentUserFacts, confirmedScenarioFacts, state.inferredIntent, state.goalHint]
+    const retrieveSpan = this.observabilityPort.startSpan(state.trace, 'graph.retrieve_candidates');
+    const recentUserFactsForRetrieve = buildRecentUserFacts(state.conversation, 4, ' ');
+    const confirmedScenarioFactsForRetrieve = buildScenarioFacts(state.answeredScenarios, ' ', ' ');
+    const retrievalQuery = [
+      state.userMessage,
+      recentUserFactsForRetrieve,
+      confirmedScenarioFactsForRetrieve,
+      inferredIntent,
+      goalHint,
+    ]
       .filter(Boolean)
       .join(' ')
       .trim();
 
-    const lexicalGoalCandidates = this.knowledgeRepository.rankGoals(query, DECISION_RULES.lexicalGoalTopK);
+    const lexicalGoalCandidates = this.knowledgeRepository.rankGoals(retrievalQuery, DECISION_RULES.lexicalGoalTopK);
     const goalCandidates = this.knowledgeRepository.boostGoalCandidates(
       lexicalGoalCandidates,
-      state.goalHint,
-      state.goalHintConfidence,
+      goalHint,
+      goalHintConfidence,
       DECISION_RULES.goalCandidateTopK,
     );
     const topGoal = goalCandidates[0]?.goal ?? '';
@@ -252,140 +270,134 @@ export class SopTurnWorkflowEngine {
       answeredScenarios: state.answeredScenarios,
       scenarioCatalog,
     });
-    const mergedAnsweredScenarios = mergeScenarioFacts(state.answeredScenarios, extractedScenarioFacts);
-
+    const answeredScenarios = mergeScenarioFacts(state.answeredScenarios, extractedScenarioFacts);
     const sopCandidates = this.knowledgeRepository
-      .rankSops(goalCandidates, mergedAnsweredScenarios)
+      .rankSops(goalCandidates, answeredScenarios)
       .slice(0, DECISION_RULES.sopCandidateTopK);
 
-    this.observabilityPort.endSpan(span, {
-      query,
+    this.observabilityPort.endSpan(retrieveSpan, {
+      query: retrievalQuery,
       topGoal: goalCandidates[0],
       topSop: sopCandidates[0],
       scenarioCatalogSize: scenarioCatalog.length,
       extractedScenarioFacts,
       answeredScenariosBefore: state.answeredScenarios,
-      answeredScenariosAfter: mergedAnsweredScenarios,
+      answeredScenariosAfter: answeredScenarios,
     });
 
-    return { goalCandidates, sopCandidates, answeredScenarios: mergedAnsweredScenarios };
-  }
-
-  private async decideNextStepNode(state: SopWorkflowState) {
-    const span = this.observabilityPort.startSpan(state.trace, 'graph.decide_next_step');
-    const clarification = this.knowledgeRepository.pickBestClarificationQuestion(state.sopCandidates, state.answeredScenarios);
+    const decideSpan = this.observabilityPort.startSpan(state.trace, 'graph.decide_next_step');
+    const clarification = this.knowledgeRepository.pickBestClarificationQuestion(sopCandidates, answeredScenarios);
     const decision = decideNextAction({
-      sopCandidates: state.sopCandidates,
-      answeredScenarios: state.answeredScenarios,
-      inferredIntent: state.inferredIntent,
+      sopCandidates,
+      answeredScenarios,
+      inferredIntent,
       userMessage: state.userMessage,
       clarification,
     });
 
+    let nextAction = decision.nextAction;
+    let done = false;
+    let responseText = '';
+    let pendingQuestion = state.pendingQuestion;
+    let finalRecommendation = state.finalRecommendation;
+
     if (decision.nextAction === 'finalize' && decision.recommendation) {
-      this.observabilityPort.endSpan(span, { path: 'finalize', recommendation: decision.recommendation });
-      return {
-        nextAction: 'finalize' as const,
-        finalRecommendation: decision.recommendation,
-        confidence: decision.confidence,
+      finalRecommendation = decision.recommendation;
+      pendingQuestion = null;
+      done = true;
+      responseText = buildCustomerFacingRecommendationResponse({
+        sopTitle: decision.recommendation.sopTitle,
+        goal: decision.recommendation.goal,
+      });
+      this.observabilityPort.endSpan(decideSpan, { path: 'finalize', recommendation: decision.recommendation });
+    } else if (decision.nextAction === 'clarify' && decision.clarification) {
+      pendingQuestion = {
+        scenarioName: decision.clarification.name,
+        options: decision.clarification.options,
+        askedAt: new Date().toISOString(),
       };
+      responseText = formatScenarioQuestion(decision.clarification.name, decision.clarification.options);
+      this.observabilityPort.endSpan(decideSpan, { path: 'clarify', scenario: decision.clarification.name });
+    } else {
+      const fallbackSpan = this.observabilityPort.startSpan(state.trace, 'graph.fallback_response');
+      const confirmedFacts = buildScenarioFacts(answeredScenarios, ': ', '；');
+      const hasSelectedValueMatch = sopCandidates.some((candidate) => candidate.matchedScenarioCount > 0);
+      const plannerConversation = buildRecentConversation(state.conversation, 8);
+      let plannerResult = null;
+      let plannerError = '';
+      try {
+        plannerResult = await this.conversationPlannerPort.planConversationTurn({
+          trace: state.trace,
+          sessionId: state.sessionId,
+          traceId: state.traceId,
+          userMessage: state.userMessage,
+          recentConversation: plannerConversation,
+          answeredScenarios,
+          topGoalHint: topGoal,
+          hasPendingQuestion: Boolean(pendingQuestion),
+        });
+      } catch (error) {
+        plannerError = (error as Error).message;
+      }
+
+      const fallback = decideFallbackResponse({
+        plannerResult,
+        topGoalHint: topGoal,
+        confirmedFacts,
+        hasSelectedValueMatch,
+      });
+      responseText = fallback.responseText;
+      nextAction = 'fallback';
+      pendingQuestion = null;
+      finalRecommendation = null;
+      done = false;
+      this.observabilityPort.endSpan(fallbackSpan, {
+        source: fallback.source,
+        plannerIntent: plannerResult?.intentType ?? 'none',
+        plannerAction: plannerResult?.proposedAction ?? 'none',
+        plannerConfidence: plannerResult?.confidence ?? 0,
+        plannerError,
+      });
+      this.observabilityPort.endSpan(decideSpan, { path: 'fallback.low_confidence' });
     }
 
-    if (decision.nextAction === 'clarify' && decision.clarification) {
-      const responseText = formatScenarioQuestion(decision.clarification.name, decision.clarification.options);
-      this.observabilityPort.endSpan(span, { path: 'clarify', scenario: decision.clarification.name });
-      return {
-        nextAction: 'clarify' as const,
-        pendingQuestion: {
-          scenarioName: decision.clarification.name,
-          options: decision.clarification.options,
-          askedAt: new Date().toISOString(),
-        },
-        responseText,
-        confidence: decision.confidence,
-      };
-    }
+    this.observabilityPort.endSpan(pipelineSpan, {
+      nextAction,
+      done,
+      topGoal: goalCandidates[0],
+      topSop: sopCandidates[0],
+    });
 
-    this.observabilityPort.endSpan(span, { path: 'fallback.low_confidence' });
-    return { nextAction: 'fallback' as const, confidence: decision.confidence };
+    return {
+      inferredIntent,
+      intentConfidence,
+      intentEvidence,
+      goalHint,
+      goalHintConfidence,
+      skipIntentInference,
+      goalCandidates,
+      sopCandidates,
+      answeredScenarios,
+      nextAction,
+      pendingQuestion,
+      finalRecommendation,
+      confidence: decision.confidence,
+      responseText,
+      done,
+    };
   }
 
-  private async askClarificationNode(state: SopWorkflowState) {
+  private async emitAssistantNode(state: SopWorkflowState) {
     const responseText = state.responseText || '我需要补充一个关键条件来继续匹配 SOP。';
     return {
       responseText,
       conversation: appendAssistantTurn(state, responseText),
-      done: false,
-    };
-  }
-
-  private async finalizeRecommendationNode(state: SopWorkflowState) {
-    const recommendation = state.finalRecommendation;
-    const alternatives = state.sopCandidates.slice(1, 3);
-
-    const lines = [
-      '我是 Reolink 技术支持工程师，基于当前信息我的判断如下：',
-      `核心意图：${state.inferredIntent || state.userMessage}`,
-      `最匹配 SOP：${recommendation?.sopTitle}（ID: ${recommendation?.sopId}）`,
-      `匹配目标：${recommendation?.goal}`,
-      `当前置信度：${round(state.confidence)}`,
-    ];
-
-    if (alternatives.length > 0) {
-      lines.push(
-        `备选 SOP：${alternatives
-          .map((item) => `${item.sopTitle}(ID:${item.sopId}, 分数:${round(item.score)})`)
-          .join('；')}`,
-      );
-    }
-
-    lines.push('如判断不符合，请回复“不是这个问题”，我会继续追问并重新匹配。');
-
-    const responseText = lines.join('\n');
-    return {
-      responseText,
-      conversation: appendAssistantTurn(state, responseText),
-      done: true,
-    };
-  }
-
-  private async fallbackResponseNode(state: SopWorkflowState) {
-    const topGoalHint = state.goalCandidates[0]?.goal;
-    const confirmedFacts = buildScenarioFacts(state.answeredScenarios, ': ', '；');
-    const hasSelectedValueMatch = state.sopCandidates.some((candidate) => candidate.matchedScenarioCount > 0);
-
-    const lines = [
-      '我是 Reolink 技术支持工程师。当前信息还不足以精确命中 SOP。',
-      topGoalHint ? `当前判定的问题方向：${topGoalHint}` : '',
-      confirmedFacts ? `已确认信息：${confirmedFacts}` : '',
-      confirmedFacts && !hasSelectedValueMatch
-        ? '当前已确认场景与候选 SOP 的预期场景值不一致，请补充更具体故障表现。'
-        : '',
-      '请再补充 1-2 条关键信息：',
-      '1) 设备型号 + 当前供电方式（电池/DC/Solar）',
-      '2) 按下 Reset / 开机键 后是否有语音播报或指示灯变化',
-    ];
-
-    const responseText = lines.filter(Boolean).join('\n');
-    return {
-      responseText,
-      conversation: appendAssistantTurn(state, responseText),
-      done: false,
+      done: state.done,
     };
   }
 
   private routeAfterPendingScenario(state: SopWorkflowState) {
-    return state.retryPendingQuestion ? 'emitRetryPrompt' : 'inferIntent';
-  }
-
-  private routeAfterDecision(state: SopWorkflowState) {
-    if (state.nextAction === 'finalize') {
-      return 'finalizeRecommendation';
-    }
-    if (state.nextAction === 'clarify') {
-      return 'askClarification';
-    }
-    return 'fallbackResponse';
+    return state.retryPendingQuestion ? 'emitRetryPrompt' : 'executeClassicPipeline';
   }
 }
 
@@ -455,6 +467,22 @@ function buildScenarioFacts(answeredScenarios: Record<string, string>, kvSeparat
   return Object.entries(answeredScenarios)
     .map(([key, value]) => `${key}${kvSeparator}${value}`)
     .join(pairSeparator);
+}
+
+function buildIntentGoalOptions(
+  knowledgeRepository: KnowledgeRepository,
+  goalOptionQuery: string,
+): {
+  goalOptions: string[];
+  lexicalTopScore: number;
+} {
+  const lexicalGoalOptions = knowledgeRepository.rankGoals(goalOptionQuery, 256);
+  const lexicalTopScore = lexicalGoalOptions[0]?.score ?? 0;
+
+  return {
+    goalOptions: Array.from(new Set(lexicalGoalOptions.map((item) => item.goal).filter(Boolean))),
+    lexicalTopScore,
+  };
 }
 
 function buildPendingScenarioRetryText(scenarioName: string, options: string[]): string {

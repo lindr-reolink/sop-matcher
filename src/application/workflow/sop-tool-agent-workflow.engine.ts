@@ -2,6 +2,7 @@ import { END, START, StateGraph } from '@langchain/langgraph';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { appendAssistantTurn, formatScenarioQuestion } from '../../domain/conversation/conversation.models';
+import { buildCustomerFacingRecommendationResponse } from '../../domain/conversation/services/conversation-policy';
 import { SopConfig } from '../../domain/knowledge/knowledge.models';
 import { DECISION_RULES, decideNextAction } from '../../domain/matching/services/decision-policy';
 import { KnowledgeRepository } from '../ports/knowledge.repository.port';
@@ -56,11 +57,7 @@ export class SopToolAgentWorkflowEngine {
       .addNode('appendUserMessage', this.appendUserMessageNode.bind(this))
       .addNode('resolvePendingScenario', this.resolvePendingScenarioNode.bind(this))
       .addNode('emitRetryPrompt', this.emitRetryPromptNode.bind(this))
-      .addNode('planToolCalls', this.planToolCallsNode.bind(this))
-      .addNode('toolInferIntent', this.toolInferIntentNode.bind(this))
-      .addNode('toolRetrieveGoalCandidates', this.toolRetrieveGoalCandidatesNode.bind(this))
-      .addNode('toolExtractScenarioFacts', this.toolExtractScenarioFactsNode.bind(this))
-      .addNode('toolRankSops', this.toolRankSopsNode.bind(this))
+      .addNode('executeToolPipeline', this.executeToolPipelineNode.bind(this))
       .addNode('decideNextStep', this.decideNextStepNode.bind(this))
       .addNode('askClarification', this.askClarificationNode.bind(this))
       .addNode('finalizeRecommendation', this.finalizeRecommendationNode.bind(this))
@@ -69,11 +66,7 @@ export class SopToolAgentWorkflowEngine {
       .addEdge('appendUserMessage', 'resolvePendingScenario')
       .addConditionalEdges('resolvePendingScenario', this.routeAfterPendingScenario.bind(this))
       .addEdge('emitRetryPrompt', END)
-      .addEdge('planToolCalls', 'toolInferIntent')
-      .addEdge('toolInferIntent', 'toolRetrieveGoalCandidates')
-      .addEdge('toolRetrieveGoalCandidates', 'toolExtractScenarioFacts')
-      .addEdge('toolExtractScenarioFacts', 'toolRankSops')
-      .addEdge('toolRankSops', 'decideNextStep')
+      .addEdge('executeToolPipeline', 'decideNextStep')
       .addConditionalEdges('decideNextStep', this.routeAfterDecision.bind(this))
       .addEdge('askClarification', END)
       .addEdge('finalizeRecommendation', END)
@@ -178,8 +171,8 @@ export class SopToolAgentWorkflowEngine {
     };
   }
 
-  private async planToolCallsNode(state: ToolAgentWorkflowState) {
-    const span = this.observabilityPort.startSpan(state.trace, 'agent.plan_tool_calls', {
+  private async executeToolPipelineNode(state: ToolAgentWorkflowState) {
+    const span = this.observabilityPort.startSpan(state.trace, 'agent.execute_tool_pipeline', {
       availableTools: TOOL_AGENT_TOOL_DECLARATIONS,
       skipIntentInference: state.skipIntentInference,
       inferredIntent: state.inferredIntent,
@@ -189,125 +182,115 @@ export class SopToolAgentWorkflowEngine {
       state.skipIntentInference && state.inferredIntent
         ? ['retrieve_goals', 'extract_scenario_facts', 'rank_sops']
         : ['infer_intent', 'retrieve_goals', 'extract_scenario_facts', 'rank_sops'];
+    const toolExecutionLog: ToolAgentToolName[] = [];
+    let inferredIntent = state.inferredIntent;
+    let intentConfidence = state.intentConfidence;
+    let intentEvidence = state.intentEvidence;
+    let goalHint = state.goalHint;
+    let goalHintConfidence = state.goalHintConfidence;
+    let skipIntentInference = state.skipIntentInference;
+    let answeredScenarios = state.answeredScenarios;
+    let goalCandidates = state.goalCandidates;
+    let sopCandidates = state.sopCandidates;
 
-    this.observabilityPort.endSpan(span, { plannedTools });
+    if (plannedTools.includes('infer_intent')) {
+      const inferSpan = this.observabilityPort.startSpan(state.trace, 'agent.tool_infer_intent');
+      const recentConversation = buildRecentConversation(state.conversation, 6);
+      const recentUserFacts = buildRecentUserFacts(state.conversation, 4, '\n');
+      const confirmedScenarioFacts = buildScenarioFacts(answeredScenarios, ': ', '；');
+      const goalOptionQuery = [state.userMessage, recentUserFacts, confirmedScenarioFacts].filter(Boolean).join(' ');
+      const { goalOptions, lexicalTopScore } = buildIntentGoalOptions(this.knowledgeRepository, goalOptionQuery);
 
-    return {
-      plannedTools,
-      toolExecutionLog: [],
-    };
-  }
+      const intent = await this.intentInferencePort.inferCoreIntent({
+        trace: state.trace,
+        sessionId: state.sessionId,
+        traceId: state.traceId,
+        userMessage: state.userMessage,
+        recentConversation,
+        answeredScenarios,
+        goalOptions,
+      });
 
-  private async toolInferIntentNode(state: ToolAgentWorkflowState) {
-    if (!state.plannedTools.includes('infer_intent')) {
-      return {};
+      this.observabilityPort.endSpan(inferSpan, {
+        ...intent,
+        intentGoalOptionsSize: goalOptions.length,
+        intentGoalTopScore: round(lexicalTopScore),
+      });
+      inferredIntent = intent.coreIntent;
+      intentConfidence = intent.intentConfidence;
+      intentEvidence = intent.evidence;
+      goalHint = intent.goalHint;
+      goalHintConfidence = intent.goalHintConfidence;
+      skipIntentInference = false;
+      toolExecutionLog.push('infer_intent');
     }
 
-    const span = this.observabilityPort.startSpan(state.trace, 'agent.tool_infer_intent');
-    const recentConversation = buildRecentConversation(state.conversation, 6);
-    const recentUserFacts = buildRecentUserFacts(state.conversation, 4, '\n');
-    const confirmedScenarioFacts = buildScenarioFacts(state.answeredScenarios, ': ', '；');
-    const goalOptionQuery = [state.userMessage, recentUserFacts, confirmedScenarioFacts].filter(Boolean).join(' ');
-    const goalOptions = this.knowledgeRepository
-      .rankGoals(goalOptionQuery, DECISION_RULES.intentGoalOptionsTopK)
-      .map((item) => item.goal);
-
-    const intent = await this.intentInferencePort.inferCoreIntent({
-      trace: state.trace,
-      sessionId: state.sessionId,
-      traceId: state.traceId,
-      userMessage: state.userMessage,
-      recentConversation,
-      answeredScenarios: state.answeredScenarios,
-      goalOptions,
-    });
-
-    this.observabilityPort.endSpan(span, intent);
-
-    return {
-      inferredIntent: intent.coreIntent,
-      intentConfidence: intent.intentConfidence,
-      intentEvidence: intent.evidence,
-      goalHint: intent.goalHint,
-      goalHintConfidence: intent.goalHintConfidence,
-      skipIntentInference: false,
-      toolExecutionLog: [...state.toolExecutionLog, 'infer_intent' as const],
-    };
-  }
-
-  private async toolRetrieveGoalCandidatesNode(state: ToolAgentWorkflowState) {
-    const span = this.observabilityPort.startSpan(state.trace, 'agent.tool_retrieve_goals');
-
+    const retrieveSpan = this.observabilityPort.startSpan(state.trace, 'agent.tool_retrieve_goals');
     const recentUserFacts = buildRecentUserFacts(state.conversation, 4, ' ');
-    const confirmedScenarioFacts = buildScenarioFacts(state.answeredScenarios, ' ', ' ');
-    const query = [state.userMessage, recentUserFacts, confirmedScenarioFacts, state.inferredIntent, state.goalHint]
+    const confirmedScenarioFacts = buildScenarioFacts(answeredScenarios, ' ', ' ');
+    const query = [state.userMessage, recentUserFacts, confirmedScenarioFacts, inferredIntent, goalHint]
       .filter(Boolean)
       .join(' ')
       .trim();
-
     const lexicalGoalCandidates = this.knowledgeRepository.rankGoals(query, DECISION_RULES.lexicalGoalTopK);
-    const goalCandidates = this.knowledgeRepository.boostGoalCandidates(
+    goalCandidates = this.knowledgeRepository.boostGoalCandidates(
       lexicalGoalCandidates,
-      state.goalHint,
-      state.goalHintConfidence,
+      goalHint,
+      goalHintConfidence,
       DECISION_RULES.goalCandidateTopK,
     );
+    this.observabilityPort.endSpan(retrieveSpan, { query, topGoal: goalCandidates[0] });
+    toolExecutionLog.push('retrieve_goals');
 
-    this.observabilityPort.endSpan(span, {
-      query,
-      topGoal: goalCandidates[0],
-    });
-
-    return {
-      goalCandidates,
-      toolExecutionLog: [...state.toolExecutionLog, 'retrieve_goals' as const],
-    };
-  }
-
-  private async toolExtractScenarioFactsNode(state: ToolAgentWorkflowState) {
-    const span = this.observabilityPort.startSpan(state.trace, 'agent.tool_extract_scenario_facts');
-    const topGoal = state.goalCandidates[0]?.goal ?? '';
+    const extractSpan = this.observabilityPort.startSpan(state.trace, 'agent.tool_extract_scenario_facts');
+    const topGoal = goalCandidates[0]?.goal ?? '';
     const topGoalSops = topGoal ? this.knowledgeRepository.getSopsByGoal(topGoal) : [];
     const scenarioCatalog = buildScenarioCatalogFromSops(topGoalSops);
     const recentConversation = buildRecentConversation(state.conversation, 6);
-
     const extractedScenarioFacts = await this.scenarioFactExtractionPort.extractScenarioFacts({
       trace: state.trace,
       sessionId: state.sessionId,
       traceId: state.traceId,
       userMessage: state.userMessage,
       recentConversation,
-      answeredScenarios: state.answeredScenarios,
+      answeredScenarios,
       scenarioCatalog,
     });
-    const mergedAnsweredScenarios = mergeScenarioFacts(state.answeredScenarios, extractedScenarioFacts);
-
-    this.observabilityPort.endSpan(span, {
+    answeredScenarios = mergeScenarioFacts(answeredScenarios, extractedScenarioFacts);
+    this.observabilityPort.endSpan(extractSpan, {
       topGoal,
       scenarioCatalogSize: scenarioCatalog.length,
       extractedScenarioFacts,
-      answeredScenariosAfter: mergedAnsweredScenarios,
+      answeredScenariosAfter: answeredScenarios,
     });
+    toolExecutionLog.push('extract_scenario_facts');
 
-    return {
-      answeredScenarios: mergedAnsweredScenarios,
-      toolExecutionLog: [...state.toolExecutionLog, 'extract_scenario_facts' as const],
-    };
-  }
-
-  private async toolRankSopsNode(state: ToolAgentWorkflowState) {
-    const span = this.observabilityPort.startSpan(state.trace, 'agent.tool_rank_sops');
-    const sopCandidates = this.knowledgeRepository
-      .rankSops(state.goalCandidates, state.answeredScenarios)
+    const rankSpan = this.observabilityPort.startSpan(state.trace, 'agent.tool_rank_sops');
+    sopCandidates = this.knowledgeRepository
+      .rankSops(goalCandidates, answeredScenarios)
       .slice(0, DECISION_RULES.sopCandidateTopK);
+    this.observabilityPort.endSpan(rankSpan, { topSop: sopCandidates[0] });
+    toolExecutionLog.push('rank_sops');
 
     this.observabilityPort.endSpan(span, {
+      plannedTools,
+      toolExecutionLog,
+      topGoal: goalCandidates[0],
       topSop: sopCandidates[0],
     });
 
     return {
+      plannedTools,
+      toolExecutionLog,
+      inferredIntent,
+      intentConfidence,
+      intentEvidence,
+      goalHint,
+      goalHintConfidence,
+      skipIntentInference,
+      goalCandidates,
+      answeredScenarios,
       sopCandidates,
-      toolExecutionLog: [...state.toolExecutionLog, 'rank_sops' as const],
     };
   }
 
@@ -363,28 +346,14 @@ export class SopToolAgentWorkflowEngine {
   }
 
   private async finalizeRecommendationNode(state: ToolAgentWorkflowState) {
-    const recommendation = state.finalRecommendation;
-    const alternatives = state.sopCandidates.slice(1, 3);
+    const recommendation = state.finalRecommendation ?? state.sopCandidates[0];
+    const responseText = recommendation
+      ? buildCustomerFacingRecommendationResponse({
+          sopTitle: recommendation.sopTitle,
+          goal: recommendation.goal,
+        })
+      : '我还需要补充一点信息来确认最合适的排障步骤。';
 
-    const lines = [
-      '我是 Reolink 技术支持工程师，基于当前信息我的判断如下：',
-      `核心意图：${state.inferredIntent || state.userMessage}`,
-      `最匹配 SOP：${recommendation?.sopTitle}（ID: ${recommendation?.sopId}）`,
-      `匹配目标：${recommendation?.goal}`,
-      `当前置信度：${round(state.confidence)}`,
-    ];
-
-    if (alternatives.length > 0) {
-      lines.push(
-        `备选 SOP：${alternatives
-          .map((item) => `${item.sopTitle}(ID:${item.sopId}, 分数:${round(item.score)})`)
-          .join('；')}`,
-      );
-    }
-
-    lines.push('如判断不符合，请回复“不是这个问题”，我会继续追问并重新匹配。');
-
-    const responseText = lines.join('\n');
     return {
       responseText,
       conversation: appendAssistantTurn(state, responseText),
@@ -418,7 +387,7 @@ export class SopToolAgentWorkflowEngine {
   }
 
   private routeAfterPendingScenario(state: ToolAgentWorkflowState) {
-    return state.retryPendingQuestion ? 'emitRetryPrompt' : 'planToolCalls';
+    return state.retryPendingQuestion ? 'emitRetryPrompt' : 'executeToolPipeline';
   }
 
   private routeAfterDecision(state: ToolAgentWorkflowState) {
@@ -498,6 +467,22 @@ function buildScenarioFacts(answeredScenarios: Record<string, string>, kvSeparat
   return Object.entries(answeredScenarios)
     .map(([key, value]) => `${key}${kvSeparator}${value}`)
     .join(pairSeparator);
+}
+
+function buildIntentGoalOptions(
+  knowledgeRepository: KnowledgeRepository,
+  goalOptionQuery: string,
+): {
+  goalOptions: string[];
+  lexicalTopScore: number;
+} {
+  const lexicalGoalOptions = knowledgeRepository.rankGoals(goalOptionQuery, 256);
+  const lexicalTopScore = lexicalGoalOptions[0]?.score ?? 0;
+
+  return {
+    goalOptions: Array.from(new Set(lexicalGoalOptions.map((item) => item.goal).filter(Boolean))),
+    lexicalTopScore,
+  };
 }
 
 function buildPendingScenarioRetryText(scenarioName: string, options: string[]): string {
